@@ -1,4 +1,4 @@
-FROM node:20-alpine AS app
+FROM node:24-alpine AS app
 
 # openssl is required by Prisma's query engine on Alpine.
 RUN apk add --no-cache openssl
