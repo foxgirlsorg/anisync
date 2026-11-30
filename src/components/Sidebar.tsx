@@ -10,7 +10,7 @@ import { adminLinks, isAdminLinkActive } from "@/components/AdminTabs";
 import { isNavActive, navIcons, type NavLinkItem } from "@/components/NavClient";
 
 const linkClass = (active: boolean) =>
-  `flex h-10 items-center gap-3 rounded-medium px-3 text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-primary ${
+  `flex h-10 items-center gap-3 whitespace-nowrap rounded-medium px-3 text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-primary ${
     active ? "bg-primary/15 font-medium text-primary" : "text-default-600 hover:bg-default-100 hover:text-foreground"
   }`;
 
@@ -48,8 +48,8 @@ export default function Sidebar({
             return (
               <li key={l.href}>
                 <NextLink href={l.href} aria-current={active ? "page" : undefined} className={linkClass(active)}>
-                  <Icon size={18} strokeWidth={1.75} aria-hidden="true" />
-                  {t(l.key)}
+                  <Icon size={18} strokeWidth={1.75} aria-hidden="true" className="shrink-0" />
+                  <span className="min-w-0 truncate">{t(`tabs.${l.key}`)}</span>
                 </NextLink>
               </li>
             );
@@ -65,8 +65,8 @@ export default function Sidebar({
                 return (
                   <li key={href}>
                     <NextLink href={href} aria-current={active ? "page" : undefined} className={linkClass(active)}>
-                      <Icon size={18} strokeWidth={1.75} aria-hidden="true" />
-                      {t(`adminLinks.${key}`)}
+                      <Icon size={18} strokeWidth={1.75} aria-hidden="true" className="shrink-0" />
+                      <span className="min-w-0 truncate">{t(`adminLinks.${key}`)}</span>
                     </NextLink>
                   </li>
                 );

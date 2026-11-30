@@ -29,6 +29,16 @@ export default async function Footer({ withTabs = false }: { withTabs?: boolean 
               {t("privacy")}
             </NextLink>
           </li>
+          <li>
+            <a
+              href="https://foxgirls.org"
+              target="_blank"
+              rel="noopener noreferrer"
+              className={link}
+            >
+              foxgirls.org
+            </a>
+          </li>
         </ul>
       </nav>
     </footer>
