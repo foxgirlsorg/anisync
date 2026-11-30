@@ -18,12 +18,12 @@ const querySchema = z.object({
 
 export async function GET(request: NextRequest) {
   try {
-    await requireAdmin();
+    const admin = await requireAdmin();
     const parsed = querySchema.safeParse(Object.fromEntries(request.nextUrl.searchParams));
     if (!parsed.success) {
       return NextResponse.json({ error: "Invalid query parameters" }, { status: 400 });
     }
-    const result = await listAdminUsers(parsed.data);
+    const result = await listAdminUsers({ ...parsed.data, actorId: admin.id });
     return NextResponse.json(result);
   } catch (err) {
     return handleApiError(err);
