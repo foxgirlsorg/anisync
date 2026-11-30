@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/db";
-import { SERVICES, ServiceId } from "@/lib/constants";
+import { SYNC_SERVICES, SyncServiceId } from "@/lib/constants";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const SERIES_DAYS = 30;
@@ -175,7 +175,7 @@ async function getRegistrationStats(now: Date, signupRows: Date[], userTotal: nu
       where: { sourceService: { not: null }, user: { passwordHash: null } },
       _count: { _all: true },
     }),
-    prisma.user.count({ where: { connections: { some: {} } } }),
+    prisma.user.count({ where: { connections: { some: { service: { in: [...SYNC_SERVICES] } } } } }),
     prisma.user.count({ where: { syncRuns: { some: {} } } }),
   ]);
 
@@ -185,8 +185,8 @@ async function getRegistrationStats(now: Date, signupRows: Date[], userTotal: nu
     change: changeOf(todayCount, yesterdayCount),
   };
   const providerServices = Object.fromEntries(
-    SERVICES.map((s) => [s, providerGroups.find((g) => g.sourceService === s)?._count._all ?? 0])
-  ) as Record<ServiceId, number>;
+    SYNC_SERVICES.map((s) => [s, providerGroups.find((g) => g.sourceService === s)?._count._all ?? 0])
+  ) as Record<SyncServiceId, number>;
   const providerKnown = Object.values(providerServices).reduce((sum, n) => sum + n, 0);
 
   return {
@@ -288,8 +288,12 @@ export async function getAdminStats(): Promise<AdminStats> {
     prisma.user.count({ where: { isAdmin: true } }),
     prisma.user.count({ where: { connections: { none: {} } } }),
     prisma.user.findMany({ where: { createdAt: { gte: weekSeriesStart } }, select: { createdAt: true } }),
-    prisma.serviceConnection.groupBy({ by: ["service"], _count: { _all: true } }),
-    prisma.serviceConnection.groupBy({ by: ["userId"], _count: { _all: true } }),
+    prisma.serviceConnection.groupBy({ by: ["service"], where: { service: { in: [...SYNC_SERVICES] } }, _count: { _all: true } }),
+    prisma.serviceConnection.groupBy({
+      by: ["userId"],
+      where: { service: { in: [...SYNC_SERVICES] } },
+      _count: { _all: true },
+    }),
     prisma.serviceConnection.count({ where: { tokenExpiresAt: { lt: now } } }),
     prisma.serviceConnection.count({ where: { tokenExpiresAt: { gte: now, lt: soonCutoff } } }),
     prisma.syncConfig.groupBy({
@@ -349,12 +353,12 @@ export async function getAdminStats(): Promise<AdminStats> {
   }
 
   const perService = Object.fromEntries(
-    SERVICES.map((s) => [s, connectionGroups.find((g) => g.service === s)?._count._all ?? 0])
-  ) as Record<ServiceId, number>;
+    SYNC_SERVICES.map((s) => [s, connectionGroups.find((g) => g.service === s)?._count._all ?? 0])
+  ) as Record<SyncServiceId, number>;
 
   const sourceService = Object.fromEntries(
-    SERVICES.map((s) => [s, sourceGroups.find((g) => g.sourceService === s)?._count._all ?? 0])
-  ) as Record<ServiceId, number>;
+    SYNC_SERVICES.map((s) => [s, sourceGroups.find((g) => g.sourceService === s)?._count._all ?? 0])
+  ) as Record<SyncServiceId, number>;
 
   // Run success rate covers finished runs only (anything that is not still running).
   const perStatus = toRecord(runStatusGroups.map((g) => ({ key: g.status, count: g._count._all })));

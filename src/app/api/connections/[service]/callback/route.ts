@@ -1,16 +1,30 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser, setSessionCookie } from "@/lib/auth";
 import { createLogger } from "@/lib/logger";
-import { OAUTH_NONCE_COOKIE, OAUTH_NONCE_COOKIE_PATH, SERVICES, ServiceId } from "@/lib/constants";
-import { nonceMatches, OAUTH_INTENTS, OAuthState, verifyOAuthState } from "@/lib/oauthState";
+import { LOGTO_FLOW_COOKIE, OAUTH_NONCE_COOKIE, OAUTH_NONCE_COOKIE_PATH, SERVICES, ServiceId } from "@/lib/constants";
+import {
+  nonceMatches,
+  OAUTH_INTENTS,
+  OAuthState,
+  verifyLogtoFlowToken,
+  verifyOAuthState,
+} from "@/lib/oauthState";
 import { appUrl } from "@/lib/settings";
-import { completeOAuthFlow, loginErrorUrl, OAuthErrorCode, OAuthFlowError } from "@/lib/providerAuth";
+import { isSilentLoginError } from "@/lib/logtoCore";
+import {
+  completeLogtoFlow,
+  completeOAuthFlow,
+  loginErrorUrl,
+  OAuthErrorCode,
+  OAuthFlowError,
+} from "@/lib/providerAuth";
 
 const log = createLogger("oauth-callback");
 
-/** Every outcome clears the single-use nonce cookie. */
+/** Every outcome clears the single-use nonce cookie and the Logto flow cookie. */
 function finish(res: NextResponse) {
   res.cookies.delete({ name: OAUTH_NONCE_COOKIE, path: OAUTH_NONCE_COOKIE_PATH });
+  res.cookies.delete({ name: LOGTO_FLOW_COOKIE, path: OAUTH_NONCE_COOKIE_PATH });
   return res;
 }
 
@@ -48,6 +62,10 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ serv
       : finish(NextResponse.redirect(loginErrorUrl(code)));
 
   try {
+    // A silent Logto check that found no session is expected: send the user to the form without an error.
+    if (service === "LOGTO" && state?.intent === "login" && isSilentLoginError(searchParams.get("error"))) {
+      return finish(NextResponse.redirect(new URL("/login?silent=failed", appUrl())));
+    }
     // Provider error text is deliberately neither logged nor forwarded.
     if (searchParams.get("error")) throw new OAuthFlowError("denied");
     if (!service || !state) throw new OAuthFlowError("stateInvalid");
@@ -67,13 +85,23 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ serv
     const code = searchParams.get("code");
     if (!code) throw new OAuthFlowError("generic");
 
-    const userId = await completeOAuthFlow({
-      service,
-      code,
-      codeVerifier: state.codeVerifier,
-      intent: state.intent,
-      userId: state.userId,
-    });
+    let userId: string;
+    if (service === "LOGTO") {
+      const flowToken = req.cookies.get(LOGTO_FLOW_COOKIE)?.value;
+      if (!flowToken) throw new OAuthFlowError("stateInvalid");
+      const flow = await verifyLogtoFlowToken(flowToken).catch(() => {
+        throw new OAuthFlowError("stateInvalid");
+      });
+      userId = await completeLogtoFlow({ code, flow, intent: state.intent, userId: state.userId });
+    } else {
+      userId = await completeOAuthFlow({
+        service,
+        code,
+        codeVerifier: state.codeVerifier,
+        intent: state.intent,
+        userId: state.userId,
+      });
+    }
 
     if (state.intent === "connect") return dashboardResult("connected", service);
 

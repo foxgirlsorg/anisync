@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/db";
-import { ServiceId, RatingRoundMode } from "@/lib/constants";
+import { isSyncService, ServiceId, RatingRoundMode } from "@/lib/constants";
 import { getFreshAccessToken } from "@/lib/providers/connection";
 import { getShikimoriCredentials } from "@/lib/settings";
 import { createLogger } from "@/lib/logger";
@@ -599,7 +599,9 @@ async function applyToAniliberty(entries: NormalizedEntry[], conn: ServiceConnec
 export async function runSync(userId: string, trigger: "manual" | "scheduled") {
   const config = await prisma.syncConfig.findUnique({ where: { userId }, include: { destinations: true } });
   if (!config?.sourceService) throw new Error("No source configured");
-  const sourceService = config.sourceService as ServiceId;
+  // Identity-only services (Logto) can never be a sync source, even if a stale row says so.
+  if (!isSyncService(config.sourceService)) throw new Error("No sync source configured");
+  const sourceService = config.sourceService;
 
   const connections = await prisma.serviceConnection.findMany({ where: { userId } });
   const connByService = new Map(connections.map((c) => [c.service as ServiceId, c]));
@@ -620,6 +622,7 @@ export async function runSync(userId: string, trigger: "manual" | "scheduled") {
 
     for (const configured of config.destinations) {
       if (!configured.enabled || configured.service === config.sourceService) continue;
+      if (!isSyncService(configured.service)) continue;
       const dest = effectiveDestination(configured, sourceService);
       const destConn = connByService.get(dest.service as ServiceId);
       if (!destConn) {

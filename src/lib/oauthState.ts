@@ -25,7 +25,7 @@ export type OAuthState = {
   service: ServiceId;
   /** sha256 hex of the random nonce stored in the browser's `anisync_oauth` cookie. */
   nonceHash: string;
-  /** MAL only: PKCE code_verifier, generated at authorize time. */
+  /** MAL only: PKCE code_verifier, generated at authorize time. (Logto keeps its verifier in the flow cookie.) */
   codeVerifier?: string;
 };
 
@@ -82,6 +82,38 @@ export async function verifyAnilibertyOtpState(token: string): Promise<Anilibert
     throw new Error("malformed AniLiberty OTP state");
   }
   return { deviceId, code, userId };
+}
+
+/** Audience for the Logto flow cookie, so it cannot be replayed as OAuth state, a session or an AniLiberty cookie. */
+const LOGTO_FLOW_AUDIENCE = "logto-flow";
+
+/** What a Logto round-trip must remember between authorize and callback. Lives only in an httpOnly cookie. */
+export type LogtoFlowState = {
+  /** PKCE code_verifier. Must never appear in the authorize URL or the state token. */
+  codeVerifier: string;
+  /** OIDC nonce, required to equal the nonce claim of the ID token. */
+  nonce: string;
+};
+
+/** Signed, 10 minute cookie payload for a Logto flow. */
+export async function createLogtoFlowToken(state: LogtoFlowState): Promise<string> {
+  return new SignJWT({ ...state })
+    .setProtectedHeader({ alg: "HS256" })
+    .setIssuedAt()
+    .setExpirationTime("10m")
+    .setAudience(LOGTO_FLOW_AUDIENCE)
+    .sign(secretKey());
+}
+
+/** Throws when the signature, audience or expiry is wrong, or the payload is malformed. */
+export async function verifyLogtoFlowToken(token: string): Promise<LogtoFlowState> {
+  const { payload } = await jwtVerify(token, secretKey(), {
+    audience: LOGTO_FLOW_AUDIENCE,
+    algorithms: ["HS256"],
+  });
+  const { codeVerifier, nonce } = payload as Record<string, unknown>;
+  if (typeof codeVerifier !== "string" || typeof nonce !== "string") throw new Error("malformed Logto flow state");
+  return { codeVerifier, nonce };
 }
 
 /** sha256 hex digest of a nonce; the digest goes into the state, the nonce goes into the cookie. */
