@@ -26,5 +26,74 @@
   },
   "about": {
     "title": "About"
+  },
+  "auth": {
+    "login": {
+      "title": "Log in",
+      "subtitle": "Welcome back to AniSync.",
+      "submit": "Log in",
+      "footerPrompt": "No account yet?",
+      "footerLink": "Register"
+    },
+    "register": {
+      "title": "Create an account",
+      "subtitle": "The first account registered becomes the admin.",
+      "submit": "Register",
+      "footerPrompt": "Already have an account?",
+      "footerLink": "Log in"
+    },
+    "email": "Email",
+    "emailPlaceholder": "you@example.com",
+    "password": "Password",
+    "passwordPlaceholder": "Enter your password",
+    "confirmPassword": "Confirm password",
+    "passwordHint": "At least {min} characters",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "passwordsMismatch": "Passwords don't match",
+    "submitting": "Please wait…",
+    "genericError": "Something went wrong"
+  },
+  "dashboard": {
+    "welcome": "Welcome, {email}",
+    "subtitle": "Connect your accounts, then configure sync in Sync settings.",
+    "notice": {
+      "connected": "{service} connected.",
+      "error": "Couldn't connect {service}: {message}",
+      "dismiss": "Dismiss"
+    },
+    "services": {
+      "title": "Accounts",
+      "source": "Source",
+      "connectedAs": "Connected as {username}",
+      "notConnected": "Not connected",
+      "connect": "Connect",
+      "disconnect": "Disconnect",
+      "disconnectTitle": "Disconnect {service}?",
+      "disconnectBody": "Future syncs won't use this account. You can connect it again at any time.",
+      "cancel": "Cancel",
+      "confirmDisconnect": "Disconnect",
+      "disconnected": "{service} disconnected.",
+      "disconnectFailed": "Couldn't disconnect {service}."
+    },
+    "empty": {
+      "title": "Nothing connected yet",
+      "body": "Connect at least one anime list account. Then choose a source in Sync settings to start syncing."
+    },
+    "sync": {
+      "title": "Manual sync",
+      "autoStatus": "Auto-sync is {status}.",
+      "on": "on",
+      "off": "off",
+      "run": "Run sync now",
+      "running": "Syncing…",
+      "needSource": "Pick a source account in Sync settings first.",
+      "openSettings": "Sync settings",
+      "viewHistory": "View history",
+      "startedTitle": "Sync started",
+      "startedBody": "Results will appear in History.",
+      "failedTitle": "Sync failed",
+      "failedFallback": "Sync failed"
+    }
   }
 }

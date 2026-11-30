@@ -1,23 +1,35 @@
 "use client";
 
 import { useState } from "react";
+import NextLink from "next/link";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
+import { Alert, Button, Card, CardBody, CardFooter, CardHeader, Form, Input, Link } from "@heroui/react";
+import { Eye, EyeOff, Lock, LogIn, Mail, UserPlus } from "lucide-react";
+
+const MIN_PASSWORD_LENGTH = 8;
 
 export default function AuthForm({ mode }: { mode: "login" | "register" }) {
+  const t = useTranslations("auth");
   const router = useRouter();
+  const isRegister = mode === "register";
+
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  const [showPassword, setShowPassword] = useState(false);
+  const [confirmTouched, setConfirmTouched] = useState(false);
+  const [serverError, setServerError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
-  async function onSubmit(e: React.FormEvent) {
+  const passwordsMismatch = isRegister && confirmPassword.length > 0 && password !== confirmPassword;
+
+  async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    setError(null);
-    if (mode === "register" && password !== confirmPassword) {
-      setError("Passwords don't match");
-      return;
-    }
+    setServerError(null);
+    setConfirmTouched(true);
+    if (isRegister && password !== confirmPassword) return;
+
     setLoading(true);
     try {
       const res = await fetch(`/api/auth/${mode}`, {
@@ -26,83 +38,128 @@ export default function AuthForm({ mode }: { mode: "login" | "register" }) {
         body: JSON.stringify({ email, password }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Something went wrong");
+      if (!res.ok) throw new Error(data.error || t("genericError"));
       router.push("/dashboard");
       router.refresh();
     } catch (err) {
-      setError((err as Error).message);
-    } finally {
+      setServerError((err as Error).message);
       setLoading(false);
     }
   }
 
+  const Icon = isRegister ? UserPlus : LogIn;
+
   return (
-    <div className="mx-auto mt-12 max-w-sm">
-      <h1 className="mb-1 text-xl font-semibold">{mode === "login" ? "Log in" : "Create an account"}</h1>
-      <p className="mb-6 text-sm text-default-500">
-        {mode === "login" ? "Welcome back to AniSync." : "The first account registered becomes the admin."}
-      </p>
-      <form onSubmit={onSubmit} className="flex flex-col gap-3">
-        <label className="flex flex-col gap-1 text-sm">
-          Email
-          <input
-            type="email"
-            required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            className="rounded-md px-3 py-2 outline-none focus:border-primary"
-          />
-        </label>
-        <label className="flex flex-col gap-1 text-sm">
-          Password
-          <input
-            type="password"
-            required
-            minLength={8}
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            className="rounded-md px-3 py-2 outline-none focus:border-primary"
-          />
-        </label>
-        {mode === "register" && (
-          <label className="flex flex-col gap-1 text-sm">
-            Confirm password
-            <input
-              type="password"
-              required
-              minLength={8}
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-              className="rounded-md px-3 py-2 outline-none focus:border-primary"
+    <div className="flex justify-center pt-4 sm:pt-10">
+      <Card className="w-full max-w-sm border border-divider bg-content1 shadow-none">
+        <CardHeader className="flex flex-col items-start gap-3 px-6 pt-6">
+          <span className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/15 text-primary">
+            <Icon size={20} strokeWidth={1.75} aria-hidden="true" />
+          </span>
+          <div className="flex flex-col gap-1">
+            <h1 className="text-xl font-semibold tracking-tight">{t(`${mode}.title`)}</h1>
+            <p className="text-sm text-default-500">{t(`${mode}.subtitle`)}</p>
+          </div>
+        </CardHeader>
+
+        <CardBody className="gap-4 px-6 py-6">
+          {serverError && (
+            <Alert color="danger" variant="flat" title={serverError} />
+          )}
+
+          <Form
+            validationBehavior="native"
+            onSubmit={onSubmit}
+            className="flex w-full flex-col gap-4"
+          >
+            <Input
+              type="email"
+              name="email"
+              label={t("email")}
+              labelPlacement="outside"
+              placeholder={t("emailPlaceholder")}
+              autoComplete="email"
+              inputMode="email"
+              autoCapitalize="none"
+              spellCheck="false"
+              variant="bordered"
+              isRequired
+              value={email}
+              onValueChange={setEmail}
+              startContent={<Mail size={16} strokeWidth={1.75} className="text-default-400" aria-hidden="true" />}
             />
-          </label>
-        )}
-        {error && <p className="text-sm text-danger">{error}</p>}
-        <button
-          type="submit"
-          disabled={loading}
-          className="mt-2 rounded-md bg-primary py-2 font-medium text-primary-foreground disabled:opacity-50"
-        >
-          {loading ? "Please wait…" : mode === "login" ? "Log in" : "Register"}
-        </button>
-      </form>
-      <p className="mt-4 text-sm text-default-500">
-        {mode === "login" ? (
-          <>
-            No account yet?{" "}
-            <a href="/register" className="text-primary">
-              Register
-            </a>
-          </>
-        ) : (
-          <>
-            Already have an account?{" "}
-            <a href="/login" className="text-primary">
-              Log in
-            </a>
-          </>
-        )}
-      </p>
+
+            <Input
+              name="password"
+              label={t("password")}
+              labelPlacement="outside"
+              placeholder={t("passwordPlaceholder")}
+              type={showPassword ? "text" : "password"}
+              autoComplete={isRegister ? "new-password" : "current-password"}
+              variant="bordered"
+              isRequired
+              minLength={MIN_PASSWORD_LENGTH}
+              description={isRegister ? t("passwordHint", { min: MIN_PASSWORD_LENGTH }) : undefined}
+              value={password}
+              onValueChange={setPassword}
+              startContent={<Lock size={16} strokeWidth={1.75} className="text-default-400" aria-hidden="true" />}
+              endContent={
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((v) => !v)}
+                  aria-label={showPassword ? t("hidePassword") : t("showPassword")}
+                  aria-pressed={showPassword}
+                  className="flex h-9 w-9 items-center justify-center rounded-full text-default-500 outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary"
+                >
+                  {showPassword ? <EyeOff size={18} strokeWidth={1.75} aria-hidden="true" /> : <Eye size={18} strokeWidth={1.75} aria-hidden="true" />}
+                </button>
+              }
+            />
+
+            {isRegister && (
+              <Input
+                name="confirmPassword"
+                label={t("confirmPassword")}
+                labelPlacement="outside"
+                placeholder={t("passwordPlaceholder")}
+                type={showPassword ? "text" : "password"}
+                autoComplete="new-password"
+                variant="bordered"
+                isRequired
+                minLength={MIN_PASSWORD_LENGTH}
+                value={confirmPassword}
+                onValueChange={setConfirmPassword}
+                onBlur={() => setConfirmTouched(true)}
+                isInvalid={confirmTouched && passwordsMismatch}
+                errorMessage={passwordsMismatch ? t("passwordsMismatch") : undefined}
+                startContent={<Lock size={16} strokeWidth={1.75} className="text-default-400" aria-hidden="true" />}
+              />
+            )}
+
+            <Button
+              type="submit"
+              color="primary"
+              fullWidth
+              size="lg"
+              className="mt-1 font-medium"
+              isLoading={loading}
+              isDisabled={loading}
+            >
+              {loading ? t("submitting") : t(`${mode}.submit`)}
+            </Button>
+          </Form>
+
+          {/* provider sign-in buttons go here */}
+          <div className="flex flex-col gap-2"></div>
+        </CardBody>
+
+        <CardFooter className="justify-center gap-1 border-t border-divider px-6 py-4 text-sm text-default-500">
+          <span>{t(`${mode}.footerPrompt`)}</span>
+          <Link as={NextLink} href={isRegister ? "/login" : "/register"} size="sm" color="primary" className="font-medium">
+            {t(`${mode}.footerLink`)}
+          </Link>
+        </CardFooter>
+      </Card>
     </div>
   );
 }

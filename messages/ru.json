@@ -26,5 +26,74 @@
   },
   "about": {
     "title": "О проекте"
+  },
+  "auth": {
+    "login": {
+      "title": "Вход",
+      "subtitle": "С возвращением в AniSync.",
+      "submit": "Войти",
+      "footerPrompt": "Нет аккаунта?",
+      "footerLink": "Зарегистрироваться"
+    },
+    "register": {
+      "title": "Создание аккаунта",
+      "subtitle": "Первый зарегистрированный аккаунт становится администратором.",
+      "submit": "Зарегистрироваться",
+      "footerPrompt": "Уже есть аккаунт?",
+      "footerLink": "Войти"
+    },
+    "email": "Эл. почта",
+    "emailPlaceholder": "you@example.com",
+    "password": "Пароль",
+    "passwordPlaceholder": "Введите пароль",
+    "confirmPassword": "Повторите пароль",
+    "passwordHint": "Не менее {min} символов",
+    "showPassword": "Показать пароль",
+    "hidePassword": "Скрыть пароль",
+    "passwordsMismatch": "Пароли не совпадают",
+    "submitting": "Подождите…",
+    "genericError": "Что-то пошло не так"
+  },
+  "dashboard": {
+    "welcome": "Добро пожаловать, {email}",
+    "subtitle": "Подключите аккаунты, затем настройте синхронизацию в разделе «Настройки синхронизации».",
+    "notice": {
+      "connected": "{service} подключён.",
+      "error": "Не удалось подключить {service}: {message}",
+      "dismiss": "Закрыть"
+    },
+    "services": {
+      "title": "Аккаунты",
+      "source": "Источник",
+      "connectedAs": "Подключён как {username}",
+      "notConnected": "Не подключён",
+      "connect": "Подключить",
+      "disconnect": "Отключить",
+      "disconnectTitle": "Отключить {service}?",
+      "disconnectBody": "Будущие синхронизации не будут использовать этот аккаунт. Его можно подключить снова в любой момент.",
+      "cancel": "Отмена",
+      "confirmDisconnect": "Отключить",
+      "disconnected": "{service} отключён.",
+      "disconnectFailed": "Не удалось отключить {service}."
+    },
+    "empty": {
+      "title": "Пока ничего не подключено",
+      "body": "Подключите хотя бы один аккаунт списка аниме. Затем выберите источник в настройках синхронизации, чтобы начать."
+    },
+    "sync": {
+      "title": "Ручная синхронизация",
+      "autoStatus": "Автосинхронизация: {status}.",
+      "on": "включена",
+      "off": "выключена",
+      "run": "Синхронизировать сейчас",
+      "running": "Синхронизация…",
+      "needSource": "Сначала выберите аккаунт-источник в настройках синхронизации.",
+      "openSettings": "Настройки синхронизации",
+      "viewHistory": "Открыть историю",
+      "startedTitle": "Синхронизация запущена",
+      "startedBody": "Результаты появятся в истории.",
+      "failedTitle": "Синхронизация не удалась",
+      "failedFallback": "Синхронизация не удалась"
+    }
   }
 }
