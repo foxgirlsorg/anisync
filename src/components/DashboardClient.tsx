@@ -22,14 +22,17 @@ import {
   useDisclosure,
 } from "@heroui/react";
 import { Cable, History, Link2, Plug, RefreshCw, Settings, Unplug } from "lucide-react";
-import { SERVICE_INITIALS, SERVICE_LABELS, SYNC_SERVICES, ServiceId } from "@/lib/constants";
+import { SERVICE_LABELS, ServiceId } from "@/lib/constants";
+import { ProviderIcon } from "@/components/ProviderIcon";
 import AnilibertyConnectModal from "@/components/AnilibertyConnectModal";
 import RunStats, { type RunStatsResult } from "@/components/RunStats";
 import { knownOAuthErrorCode, type KnownOAuthErrorCode } from "@/lib/oauthErrors";
 
 type Props = {
-  email: string | null;
-  displayName: string | null;
+  /** Name to greet the user with (nickname, never the full email). */
+  name: string;
+  /** Sync services the admin has configured, plus any the user is already connected to. */
+  services: ServiceId[];
   connections: { service: string; externalUsername: string | null }[];
   sourceService: string | null;
   autoSyncEnabled: boolean;
@@ -51,8 +54,8 @@ type NoticeCode = KnownOAuthErrorCode;
 const CONNECT_BUTTON_CLASS = "text-foreground";
 
 export default function DashboardClient({
-  email,
-  displayName,
+  name: userName,
+  services,
   connections,
   sourceService,
   autoSyncEnabled,
@@ -148,7 +151,7 @@ export default function DashboardClient({
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-1">
-        <h1 className="text-xl font-semibold tracking-tight">{t("welcome", { name: email ?? displayName ?? t("anonymous") })}</h1>
+        <h1 className="text-xl font-semibold tracking-tight">{t("welcome", { name: userName || t("anonymous") })}</h1>
         <p className="text-sm text-default-500">{t("subtitle")}</p>
       </div>
 
@@ -172,7 +175,7 @@ export default function DashboardClient({
           {t("services.title")}
         </h2>
 
-        {!hasConnections && (
+        {!hasConnections && services.length > 0 && (
           <Card className="border border-dashed border-divider bg-content1 shadow-none">
             <CardBody className="flex flex-col items-center gap-3 px-6 py-8 text-center sm:flex-row sm:text-left">
               <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary/15 text-primary">
@@ -187,22 +190,22 @@ export default function DashboardClient({
         )}
 
         <div className="flex flex-wrap gap-4">
-          {SYNC_SERVICES.map((service) => {
+          {services.map((service) => {
             const conn = connectedByService.get(service);
             const isSource = sourceService === service;
             const name = SERVICE_LABELS[service];
             return (
               <Card
                 key={service}
-                className="min-w-[14rem] flex-1 basis-0 border border-divider bg-content1 shadow-none"
+                className="min-w-[14rem] max-w-sm flex-1 basis-0 border border-divider bg-content1 shadow-none"
               >
                 <CardHeader className="flex items-start justify-between gap-3 px-5 pt-5">
                   <div className="flex items-center gap-3">
                     <span
                       aria-hidden="true"
-                      className="flex h-10 w-10 items-center justify-center rounded-lg bg-default-100 text-base font-semibold text-foreground"
+                      className="flex h-10 w-10 items-center justify-center rounded-lg bg-default-100 text-foreground"
                     >
-                      {SERVICE_INITIALS[service]}
+                      <ProviderIcon service={service} size={22} />
                     </span>
                     <span className="font-medium">{name}</span>
                   </div>
@@ -269,48 +272,64 @@ export default function DashboardClient({
 
       <section aria-labelledby="sync-heading">
         <Card className="border border-divider bg-content1 shadow-none">
-          <CardHeader className="flex flex-col items-start gap-1 px-5 pt-5">
-            <h2 id="sync-heading" className="font-medium">
-              {t("sync.title")}
-            </h2>
-            <p className="text-sm text-default-500">
-              {t("sync.autoStatus", { status: autoSyncEnabled ? t("sync.on") : t("sync.off") })}
-            </p>
-          </CardHeader>
-          <CardBody className="gap-3 px-5 py-4">
-            <Button
-              color="primary"
-              fullWidth
-              className="sm:w-fit sm:self-start"
-              startContent={!syncing && <RefreshCw size={16} strokeWidth={1.75} aria-hidden="true" />}
-              isLoading={syncing}
-              isDisabled={syncing || !sourceService}
-              onPress={runSyncNow}
-            >
-              {syncing ? t("sync.running") : t("sync.run")}
-            </Button>
-            {!sourceService && <p className="text-sm text-default-500">{t("sync.needSource")}</p>}
+          <CardBody className="flex flex-col gap-4 p-5 md:flex-row md:items-center md:justify-between">
+            <div className="flex min-w-0 items-start gap-3">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/15 text-primary">
+                <RefreshCw size={18} strokeWidth={1.75} aria-hidden="true" />
+              </span>
+              <div className="flex min-w-0 flex-col gap-1">
+                <h2 id="sync-heading" className="font-medium">
+                  {t("sync.title")}
+                </h2>
+                <p className="text-sm text-default-500">
+                  {t("sync.autoStatus", { status: autoSyncEnabled ? t("sync.on") : t("sync.off") })}
+                </p>
+                {!sourceService && <p className="text-sm text-default-500">{t("sync.needSource")}</p>}
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {sourceService ? (
+                <Button
+                  color="primary"
+                  className={CONNECT_BUTTON_CLASS}
+                  startContent={!syncing && <RefreshCw size={16} strokeWidth={1.75} aria-hidden="true" />}
+                  isLoading={syncing}
+                  isDisabled={syncing}
+                  onPress={runSyncNow}
+                >
+                  {syncing ? t("sync.running") : t("sync.run")}
+                </Button>
+              ) : (
+                <Button
+                  as={NextLink}
+                  href="/dashboard/sync"
+                  color="primary"
+                  className={CONNECT_BUTTON_CLASS}
+                  startContent={<Settings size={16} strokeWidth={1.75} aria-hidden="true" />}
+                >
+                  {t("sync.openSettings")}
+                </Button>
+              )}
+              {sourceService && (
+                <Button
+                  as={NextLink}
+                  href="/dashboard/sync"
+                  variant="flat"
+                  startContent={<Settings size={16} strokeWidth={1.75} aria-hidden="true" />}
+                >
+                  {t("sync.openSettings")}
+                </Button>
+              )}
+              <Button
+                as={NextLink}
+                href="/dashboard/history"
+                variant="flat"
+                startContent={<History size={16} strokeWidth={1.75} aria-hidden="true" />}
+              >
+                {t("sync.viewHistory")}
+              </Button>
+            </div>
           </CardBody>
-          <CardFooter className="px-5 pb-5 pt-0">
-            <Button
-              as={NextLink}
-              href="/dashboard/sync"
-              variant="light"
-              size="sm"
-              startContent={<Settings size={16} strokeWidth={1.75} aria-hidden="true" />}
-            >
-              {t("sync.openSettings")}
-            </Button>
-            <Button
-              as={NextLink}
-              href="/dashboard/history"
-              variant="light"
-              size="sm"
-              startContent={<History size={16} strokeWidth={1.75} aria-hidden="true" />}
-            >
-              {t("sync.viewHistory")}
-            </Button>
-          </CardFooter>
         </Card>
       </section>
 

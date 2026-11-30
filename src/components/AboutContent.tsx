@@ -4,7 +4,8 @@ import { useTranslations } from "next-intl";
 import { Card, CardBody, Chip, Link } from "@heroui/react";
 import { Bug, Building2, ExternalLink, FolderGit2, Globe, Hash, Layers, Plug, RefreshCw, Scale } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import { SYNC_SERVICES, SERVICE_INITIALS, SERVICE_LABELS, SyncServiceId } from "@/lib/constants";
+import { SYNC_SERVICES, SERVICE_LABELS, SyncServiceId } from "@/lib/constants";
+import { ProviderIcon } from "@/components/ProviderIcon";
 
 type Props = { version: string };
 
@@ -108,9 +109,9 @@ export default function AboutContent({ version }: Props) {
                 <CardBody className="flex flex-row items-center gap-3 px-5 py-4">
                   <span
                     aria-hidden="true"
-                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-default-100 text-base font-semibold"
+                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-default-100 text-foreground"
                   >
-                    {SERVICE_INITIALS[service]}
+                    <ProviderIcon service={service} size={22} />
                   </span>
                   <span className="font-medium">{SERVICE_LABELS[service]}</span>
                   <Chip size="sm" variant="dot" color="success" className="ml-auto">

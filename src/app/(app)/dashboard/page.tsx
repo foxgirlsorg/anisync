@@ -2,6 +2,8 @@ import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { SYNC_SERVICES } from "@/lib/constants";
+import { configuredServices } from "@/lib/settings";
+import { userLabel } from "@/lib/displayName";
 import DashboardClient from "@/components/DashboardClient";
 import type { SkippedEntry } from "@/components/SkippedList";
 
@@ -13,7 +15,7 @@ export default async function DashboardPage({
   const user = await getCurrentUser();
   if (!user) redirect("/login");
 
-  const [connections, config, latest] = await Promise.all([
+  const [connections, config, latest, configured] = await Promise.all([
     // Sign-in-only providers (Logto) are not sync accounts, so they are never listed or counted here.
     prisma.serviceConnection.findMany({ where: { userId: user.id, service: { in: [...SYNC_SERVICES] } } }),
     prisma.syncConfig.findUnique({ where: { userId: user.id } }),
@@ -22,7 +24,11 @@ export default async function DashboardPage({
       orderBy: { startedAt: "desc" },
       include: { results: true },
     }),
+    configuredServices(),
   ]);
+  // Hide a service the admin has not set up, unless the user is already connected to it (so they can still disconnect).
+  const connectedIds = new Set(connections.map((c) => c.service));
+  const services = SYNC_SERVICES.filter((s) => configured.includes(s) || connectedIds.has(s));
   const params = await searchParams;
 
   // Plain, serialisable props for the client (same shape as the history list).
@@ -45,8 +51,8 @@ export default async function DashboardPage({
 
   return (
     <DashboardClient
-      email={user.email}
-      displayName={user.displayName}
+      name={userLabel(user)}
+      services={services}
       connections={connections.map((c) => ({ service: c.service, externalUsername: c.externalUsername }))}
       sourceService={config?.sourceService ?? null}
       autoSyncEnabled={config?.autoSyncEnabled ?? false}

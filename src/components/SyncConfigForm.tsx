@@ -31,7 +31,8 @@ import {
   Star,
   TriangleAlert,
 } from "lucide-react";
-import { RATING_ROUND_MODES, RatingRoundMode, SERVICE_INITIALS, SERVICE_LABELS, ServiceId } from "@/lib/constants";
+import { RATING_ROUND_MODES, RatingRoundMode, SERVICE_LABELS, ServiceId } from "@/lib/constants";
+import { ProviderIcon } from "@/components/ProviderIcon";
 
 type Destination = {
   service: string;
@@ -256,9 +257,9 @@ export default function SyncConfigForm({
             <CardHeader className="flex items-center gap-3 px-5 pt-5">
               <span
                 aria-hidden="true"
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-default-100 text-base font-semibold text-foreground"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-default-100 text-foreground"
               >
-                {SERVICE_INITIALS[service as ServiceId]}
+                <ProviderIcon service={service as ServiceId} size={22} />
               </span>
               <div className="flex min-w-0 flex-col">
                 <h2 className="truncate font-medium">{name}</h2>
