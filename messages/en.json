@@ -64,7 +64,8 @@
       "subtitle": "Welcome back to AniSync.",
       "submit": "Log in",
       "footerPrompt": "No account yet?",
-      "footerLink": "Register"
+      "footerLink": "Register",
+      "forgotPassword": "Forgot password?"
     },
     "register": {
       "title": "Create an account",
@@ -109,7 +110,24 @@
       "submitting": "Please wait…",
       "genericError": "Something went wrong. Please try again.",
       "invalidOrExpired": "This reset link is invalid or has expired. Ask an admin for a new one.",
-      "missingToken": "This reset link is incomplete. Open the full link you were given."
+      "missingToken": "This reset link is incomplete. Open the full link you were given.",
+      "rateLimited": "Too many attempts. Wait a few minutes and try again."
+    },
+    "rateLimited": "Too many attempts. Wait a few minutes and try again.",
+    "forgot": {
+      "title": "Reset your password",
+      "subtitle": "Enter the email you signed up with. We will send you a link to choose a new password.",
+      "email": "Email",
+      "emailPlaceholder": "you@example.com",
+      "submit": "Send reset link",
+      "submitting": "Please wait…",
+      "sent": "If an account with that email exists, we sent a link to reset its password. The link works for one hour.",
+      "backToLogin": "Back to log in",
+      "unavailableTitle": "Password reset by email isn't available",
+      "unavailableBody": "This AniSync server cannot send email, so resetting a password here is not possible. Contact an administrator to reset your password.",
+      "invalidEmail": "Enter a valid email address.",
+      "rateLimited": "Too many requests. Wait a few minutes and try again.",
+      "genericError": "Something went wrong. Please try again."
     }
   },
   "dashboard": {

@@ -13,7 +13,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --import tsx --test src/lib/providers/*.test.ts src/lib/sync/*.test.ts src/i18n/*.test.ts src/lib/displayName.test.ts src/lib/accountValidation.test.ts src/lib/adminUserGuards.test.ts src/lib/passwordReset.test.ts src/lib/mailTemplates.test.ts src/lib/smtpSettings.test.ts",
+    "test": "node --import tsx --test src/lib/providers/*.test.ts src/lib/sync/*.test.ts src/i18n/*.test.ts src/lib/displayName.test.ts src/lib/accountValidation.test.ts src/lib/adminUserGuards.test.ts src/lib/passwordReset.test.ts src/lib/mailTemplates.test.ts src/lib/smtpSettings.test.ts src/lib/sessionFreshness.test.ts src/lib/rateLimit.test.ts src/lib/forgotPassword.test.ts",
     "worker": "tsx src/worker/cron.ts"
   },
   "dependencies": {

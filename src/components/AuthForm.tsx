@@ -32,10 +32,13 @@ export default function AuthForm({
   mode,
   isFirstUser = false,
   providers = [],
+  passwordResetEnabled = false,
 }: {
   mode: "login" | "register";
   isFirstUser?: boolean;
   providers?: ServiceId[];
+  /** Whether mail is configured, so "Forgot password?" can actually deliver a link. */
+  passwordResetEnabled?: boolean;
 }) {
   const t = useTranslations("auth");
   const router = useRouter();
@@ -65,6 +68,7 @@ export default function AuthForm({
         body: JSON.stringify({ email, password }),
       });
       const data = await res.json();
+      if (res.status === 429) throw new Error(t("rateLimited"));
       if (!res.ok) throw new Error(data.error || t("genericError"));
       router.push("/dashboard");
       router.refresh();
@@ -149,6 +153,12 @@ export default function AuthForm({
                 </button>
               }
             />
+
+            {!isRegister && passwordResetEnabled && (
+              <Link as={NextLink} href="/forgot-password" size="sm" color="primary" className="-mt-2 self-end">
+                {t("login.forgotPassword")}
+              </Link>
+            )}
 
             {isRegister && (
               <Input

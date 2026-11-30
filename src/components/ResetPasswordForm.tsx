@@ -35,7 +35,8 @@ export default function ResetPasswordForm({ token }: { token: string }) {
       });
       if (!res.ok) {
         const data = await res.json().catch(() => null);
-        setServerError(data?.error === "invalidOrExpired" ? t("invalidOrExpired") : t("genericError"));
+        if (res.status === 429) setServerError(t("rateLimited"));
+        else setServerError(data?.error === "invalidOrExpired" ? t("invalidOrExpired") : t("genericError"));
         setLoading(false);
         return;
       }
