@@ -1,12 +1,9 @@
 import { randomBytes } from "crypto";
 import { NextRequest, NextResponse } from "next/server";
-import { requireUser } from "@/lib/auth";
-import { OAUTH_NONCE_COOKIE, OAUTH_NONCE_COOKIE_PATH, SERVICES, ServiceId } from "@/lib/constants";
-import { createOAuthState, hashOAuthNonce, randomCodeVerifier } from "@/lib/oauthState";
-import { getMalCredentials, getAnilistCredentials, getShikimoriCredentials } from "@/lib/settings";
-import * as mal from "@/lib/providers/mal";
-import * as anilist from "@/lib/providers/anilist";
-import * as shikimori from "@/lib/providers/shikimori";
+import { getCurrentUser } from "@/lib/auth";
+import { OAUTH_NONCE_COOKIE, OAUTH_NONCE_COOKIE_PATH, SERVICE_LABELS, SERVICES, ServiceId } from "@/lib/constants";
+import { hashOAuthNonce, OAuthIntent } from "@/lib/oauthState";
+import { buildAuthorizeUrl, loginErrorUrl, ProviderNotConfiguredError } from "@/lib/providerAuth";
 import { handleApiError } from "@/lib/apiError";
 
 const OAUTH_NONCE_MAX_AGE = 600;
@@ -24,36 +21,48 @@ function redirectWithNonce(url: string, nonce: string) {
   return res;
 }
 
-export async function GET(_req: NextRequest, { params }: { params: Promise<{ service: string }> }) {
+/**
+ * Starts an OAuth flow. A signed-in user always gets a `connect` flow. Otherwise
+ * the caller must ask for `?intent=login` or `?intent=register`.
+ */
+export async function GET(req: NextRequest, { params }: { params: Promise<{ service: string }> }) {
   try {
-    const user = await requireUser();
-    const { service } = await params;
-    if (!SERVICES.includes(service as ServiceId)) {
+    const { service: rawService } = await params;
+    if (!SERVICES.includes(rawService as ServiceId)) {
       return NextResponse.json({ error: "Unknown service" }, { status: 400 });
+    }
+    const service = rawService as ServiceId;
+
+    let intent: OAuthIntent;
+    let userId: string | undefined;
+    const sessionUser = await getCurrentUser();
+    if (sessionUser) {
+      intent = "connect";
+      userId = sessionUser.id;
+    } else {
+      const requested = req.nextUrl.searchParams.get("intent");
+      if (requested !== "login" && requested !== "register") {
+        return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
+      }
+      intent = requested;
     }
 
     const nonce = randomBytes(32).toString("hex");
-    const nonceHash = hashOAuthNonce(nonce);
-
-    if (service === "MAL") {
-      const creds = await getMalCredentials();
-      if (!creds) return NextResponse.json({ error: "MAL is not configured yet. Ask an admin to add API keys." }, { status: 400 });
-      const codeVerifier = randomCodeVerifier();
-      const state = await createOAuthState({ userId: user.id, service: "MAL", nonceHash, codeVerifier });
-      return redirectWithNonce(mal.buildAuthorizeUrl(creds.clientId, state, codeVerifier), nonce);
+    try {
+      const url = await buildAuthorizeUrl({ service, intent, userId, nonceHash: hashOAuthNonce(nonce) });
+      return redirectWithNonce(url, nonce);
+    } catch (err) {
+      if (err instanceof ProviderNotConfiguredError) {
+        if (intent === "connect") {
+          return NextResponse.json(
+            { error: `${SERVICE_LABELS[service]} is not configured yet. Ask an admin to add API keys.` },
+            { status: 400 }
+          );
+        }
+        return NextResponse.redirect(loginErrorUrl("notConfigured"));
+      }
+      throw err;
     }
-
-    if (service === "ANILIST") {
-      const creds = await getAnilistCredentials();
-      if (!creds) return NextResponse.json({ error: "AniList is not configured yet. Ask an admin to add API keys." }, { status: 400 });
-      const state = await createOAuthState({ userId: user.id, service: "ANILIST", nonceHash });
-      return redirectWithNonce(anilist.buildAuthorizeUrl(creds.clientId, state), nonce);
-    }
-
-    const creds = await getShikimoriCredentials();
-    if (!creds) return NextResponse.json({ error: "Shikimori is not configured yet. Ask an admin to add API keys." }, { status: 400 });
-    const state = await createOAuthState({ userId: user.id, service: "SHIKIMORI", nonceHash });
-    return redirectWithNonce(shikimori.buildAuthorizeUrl(creds.clientId, state), nonce);
   } catch (err) {
     return handleApiError(err);
   }

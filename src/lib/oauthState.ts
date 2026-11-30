@@ -13,8 +13,15 @@ function secretKey() {
   return encoder.encode(secret);
 }
 
+/** What the OAuth round-trip is for. `connect` links to the signed-in user; `login`/`register` start logged out. */
+export type OAuthIntent = "connect" | "login" | "register";
+
+export const OAUTH_INTENTS: readonly OAuthIntent[] = ["connect", "login", "register"];
+
 export type OAuthState = {
-  userId: string;
+  intent: OAuthIntent;
+  /** Set only for `connect`: the signed-in user who started the flow. */
+  userId?: string;
   service: ServiceId;
   /** sha256 hex of the random nonce stored in the browser's `anisync_oauth` cookie. */
   nonceHash: string;
