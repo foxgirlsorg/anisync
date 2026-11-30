@@ -404,7 +404,25 @@ const paletteAndPageCss = `
 @media (min-width: 1024px) and (max-width: 1279px) {
   .app.ui { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); }
 }
+/* Feature card previews: one fixed height so the cards in a row match and nothing is stretched or cut mid-content. */
+#features .panel { --p-h: 410px; height: var(--p-h); flex: none; }
+/* Sections take the height of their content (the kit's one-screen-per-section rhythm left cards stretched and sections of unequal height). */
+html body main > section.section:not(.hero, .section--hero), html body footer.closing {
+  height: auto; min-height: 0; display: block;
+  padding-block: clamp(72px, 9vw, 128px);
+}
+html body main > section.section:not(.hero, .section--hero) > .wrap, html body footer.closing > .wrap { height: auto; flex: none; }
+html body main > section.section.g2 > .wrap { display: block; }
+html body main > section.section.g2 > .wrap > .group + .grid,
+html body main > section.section.g2 > .wrap > .group + .group { margin-top: var(--s-6, 48px); }
+html body main > section.section.g2 > .wrap > .group { display: block; }
+html body main > section.section.g2 .grid:last-child { align-self: auto; flex: none; }
+html body main > section.section.g2 > .wrap > .group > .grid + .grid { margin-top: var(--s-4, 24px); }
+#app.bg-halo { min-height: 0; }
+html body main > #app > .wrap > .app.fill { flex: none; min-height: 0; height: auto; }
+html body #app .app > .app__pane > .ui-panel { height: auto; min-height: 520px; }
 @media (max-width: 1023px) {
+  html body #app .app > .app__pane > .ui-panel { min-height: 0; }
   .hero__art > .ly-piece--note { left: var(--s-4); bottom: var(--s-4); width: 272px; }
   .app.ui { grid-template-columns: minmax(0, 1fr); }
   .app > .app__pane--list { max-height: 252px; overflow: hidden; }
@@ -412,11 +430,9 @@ const paletteAndPageCss = `
     content: ""; display: block; position: absolute; inset: auto 0 0 0; height: 64px;
     background: linear-gradient(transparent, var(--a-bg)); pointer-events: none;
   }
-  #features .panel { --p-h: 224px; }
+  #features .panel { --p-h: 340px; }
 }
 @media (max-width: 639px) {
-  #app.bg-halo { min-height: calc(var(--hm, var(--h, 1)) * 100lvh); }
-  #app.bg-halo > .wrap { flex: 1 1 auto; }
   .hero__art > .ly-piece--note { display: none; }
   .d-nav { gap: 14px; padding: 0 14px; }
   .d-nav__link:not(.is-on) { display: none; }
@@ -434,7 +450,7 @@ const paletteAndPageCss = `
   .app > .app__pane--list { display: none; }
   .app .ui-win__colSt, .app .ui-win__colScore { display: none; }
   .app .ui-win__colAv { display: none; }
-  #features .panel { --p-h: 132px; }
+  #features .panel { --p-h: 320px; }
   #features .stage { --fade-h: 40px; }
   .arch-stack__row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
