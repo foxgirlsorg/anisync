@@ -1,0 +1,322 @@
+import { prisma } from "@/lib/db";
+import { SERVICES, ServiceId } from "@/lib/constants";
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+const SERIES_DAYS = 30;
+const SKIP_SAMPLE_RUNS = 200;
+const TOP_SKIP_REASONS = 8;
+const RECENT_FAILURES = 5;
+const ERROR_MAX_CHARS = 200;
+
+export type DayCount = { date: string; count: number };
+
+export type AdminStats = {
+  users: {
+    total: number;
+    last7d: number;
+    last30d: number;
+    admins: number;
+    withNoConnections: number;
+    signupsPerDay: DayCount[];
+  };
+  connections: {
+    perService: Record<string, number>;
+    usersWithN: { 0: number; 1: number; 2: number; "3+": number };
+    tokensExpired: number;
+    tokensExpiringSoon: number;
+  };
+  sources: {
+    perService: Record<string, number>;
+    autoSyncCount: number;
+  };
+  runs: {
+    total: number;
+    perStatus: Record<string, number>;
+    perTrigger: Record<string, number>;
+    last24h: number;
+    successRate: number | null;
+    runsPerDay: DayCount[];
+    avgDurationMs: number | null;
+    lastRunAt: string | null;
+    lastAutoRunAt: string | null;
+  };
+  entries: {
+    created: number;
+    updated: number;
+    unchanged: number;
+    skipped: number;
+    perDestinationService: Record<string, { created: number; updated: number; unchanged: number; skipped: number }>;
+  };
+  topSkipReasons: { reason: string; count: number }[];
+  recentFailures: {
+    startedAt: string;
+    userEmail: string;
+    trigger: string;
+    errorMessage: string | null;
+  }[];
+  dbSizeBytes: number | null;
+};
+
+/** Returns the UTC day key (YYYY-MM-DD) for a date. */
+function dayKey(date: Date): string {
+  return date.toISOString().slice(0, 10);
+}
+
+/** Builds `days` consecutive UTC-day buckets ending today, each counted from `dates`. */
+function bucketByDay(dates: Date[], days: number, now: Date): DayCount[] {
+  const keys: string[] = [];
+  for (let i = days - 1; i >= 0; i--) keys.push(dayKey(new Date(now.getTime() - i * DAY_MS)));
+  const counts = new Map(keys.map((k) => [k, 0]));
+  for (const d of dates) {
+    const k = dayKey(d);
+    if (counts.has(k)) counts.set(k, (counts.get(k) ?? 0) + 1);
+  }
+  return keys.map((date) => ({ date, count: counts.get(date) ?? 0 }));
+}
+
+function toRecord<T extends string>(rows: { key: T; count: number }[]): Record<string, number> {
+  return Object.fromEntries(rows.map((r) => [r.key, r.count]));
+}
+
+/** Parses a stored skippedEntries JSON string, returning only well-formed entries. Never throws. */
+function parseSkipReasons(raw: string | null): string[] {
+  if (!raw) return [];
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    const reasons: string[] = [];
+    for (const entry of parsed) {
+      if (entry && typeof entry === "object" && typeof (entry as { reason?: unknown }).reason === "string") {
+        reasons.push((entry as { reason: string }).reason);
+      }
+    }
+    return reasons;
+  } catch {
+    return [];
+  }
+}
+
+/** SQLite-only: database size in bytes via PRAGMA. Returns null on any other provider or on failure. */
+async function readSqliteSize(): Promise<number | null> {
+  if (!(process.env.DATABASE_URL ?? "").startsWith("file:")) return null;
+  try {
+    const [pages, pageSize] = await Promise.all([
+      prisma.$queryRawUnsafe<{ page_count: bigint | number }[]>("PRAGMA page_count"),
+      prisma.$queryRawUnsafe<{ page_size: bigint | number }[]>("PRAGMA page_size"),
+    ]);
+    const count = Number(pages[0]?.page_count);
+    const size = Number(pageSize[0]?.page_size);
+    if (!Number.isFinite(count) || !Number.isFinite(size)) return null;
+    return count * size;
+  } catch {
+    return null;
+  }
+}
+
+export async function getAdminStats(): Promise<AdminStats> {
+  const now = new Date();
+  const start7d = new Date(now.getTime() - 7 * DAY_MS);
+  const start24h = new Date(now.getTime() - DAY_MS);
+  const seriesStart = new Date(now.getTime() - (SERIES_DAYS - 1) * DAY_MS);
+  seriesStart.setUTCHours(0, 0, 0, 0);
+  const soonCutoff = new Date(now.getTime() + 7 * DAY_MS);
+
+  const [
+    userTotal,
+    userLast7d,
+    userLast30d,
+    userAdmins,
+    usersNoConnections,
+    signupRows,
+    connectionGroups,
+    connectionsPerUser,
+    tokensExpired,
+    tokensExpiringSoon,
+    sourceGroups,
+    autoSyncCount,
+    runTotal,
+    runStatusGroups,
+    runTriggerGroups,
+    runsLast24h,
+    runSeriesRows,
+    lastRun,
+    lastAutoRun,
+    entryAggregate,
+    entryByService,
+    skipRows,
+    failureRows,
+  ] = await Promise.all([
+    prisma.user.count(),
+    prisma.user.count({ where: { createdAt: { gte: start7d } } }),
+    prisma.user.count({ where: { createdAt: { gte: seriesStart } } }),
+    prisma.user.count({ where: { isAdmin: true } }),
+    prisma.user.count({ where: { connections: { none: {} } } }),
+    prisma.user.findMany({ where: { createdAt: { gte: seriesStart } }, select: { createdAt: true } }),
+    prisma.serviceConnection.groupBy({ by: ["service"], _count: { _all: true } }),
+    prisma.serviceConnection.groupBy({ by: ["userId"], _count: { _all: true } }),
+    prisma.serviceConnection.count({ where: { tokenExpiresAt: { lt: now } } }),
+    prisma.serviceConnection.count({ where: { tokenExpiresAt: { gte: now, lt: soonCutoff } } }),
+    prisma.syncConfig.groupBy({
+      by: ["sourceService"],
+      where: { sourceService: { not: null } },
+      _count: { _all: true },
+    }),
+    prisma.syncConfig.count({ where: { autoSyncEnabled: true } }),
+    prisma.syncRun.count(),
+    prisma.syncRun.groupBy({ by: ["status"], _count: { _all: true } }),
+    prisma.syncRun.groupBy({ by: ["trigger"], _count: { _all: true } }),
+    prisma.syncRun.count({ where: { startedAt: { gte: start24h } } }),
+    prisma.syncRun.findMany({
+      where: { startedAt: { gte: seriesStart } },
+      select: { startedAt: true, finishedAt: true, status: true },
+    }),
+    prisma.syncRun.findFirst({ orderBy: { startedAt: "desc" }, select: { startedAt: true } }),
+    prisma.syncRun.findFirst({
+      where: { trigger: "scheduled" },
+      orderBy: { startedAt: "desc" },
+      select: { startedAt: true },
+    }),
+    prisma.syncRunResult.aggregate({
+      _sum: { created: true, updated: true, unchanged: true, skipped: true },
+    }),
+    prisma.syncRunResult.groupBy({
+      by: ["destinationService"],
+      _sum: { created: true, updated: true, unchanged: true, skipped: true },
+    }),
+    prisma.syncRunResult.findMany({
+      where: { skippedEntries: { not: null } },
+      orderBy: { syncRun: { startedAt: "desc" } },
+      take: SKIP_SAMPLE_RUNS,
+      select: { skippedEntries: true },
+    }),
+    prisma.syncRun.findMany({
+      where: { status: "error" },
+      orderBy: { startedAt: "desc" },
+      take: RECENT_FAILURES,
+      select: {
+        startedAt: true,
+        trigger: true,
+        errorMessage: true,
+        user: { select: { email: true } },
+      },
+    }),
+  ]);
+
+  // Users bucketed by how many services they have connected.
+  const connectedPerUser = new Map(connectionsPerUser.map((g) => [g.userId, g._count._all]));
+  const usersWithN = { 0: 0, 1: 0, 2: 0, "3+": 0 };
+  usersWithN[0] = Math.max(0, userTotal - connectedPerUser.size);
+  for (const n of connectedPerUser.values()) {
+    if (n === 1) usersWithN[1]++;
+    else if (n === 2) usersWithN[2]++;
+    else if (n >= 3) usersWithN["3+"]++;
+  }
+
+  const perService = Object.fromEntries(
+    SERVICES.map((s) => [s, connectionGroups.find((g) => g.service === s)?._count._all ?? 0])
+  ) as Record<ServiceId, number>;
+
+  const sourceService = Object.fromEntries(
+    SERVICES.map((s) => [s, sourceGroups.find((g) => g.sourceService === s)?._count._all ?? 0])
+  ) as Record<ServiceId, number>;
+
+  // Run success rate covers finished runs only (anything that is not still running).
+  const perStatus = toRecord(runStatusGroups.map((g) => ({ key: g.status, count: g._count._all })));
+  const finished = Object.entries(perStatus)
+    .filter(([status]) => status !== "running")
+    .reduce((sum, [, count]) => sum + count, 0);
+  const successRate = finished > 0 ? (perStatus.success ?? 0) / finished : null;
+
+  // Average duration over finished runs in the 30-day window (computed in JS: Prisma cannot diff timestamps).
+  let durationSum = 0;
+  let durationCount = 0;
+  for (const run of runSeriesRows) {
+    if (run.finishedAt && run.status !== "running") {
+      durationSum += run.finishedAt.getTime() - run.startedAt.getTime();
+      durationCount++;
+    }
+  }
+
+  // Per-destination totals and global totals.
+  const entriesSums = entryAggregate._sum;
+  const perDestinationService = Object.fromEntries(
+    entryByService.map((g) => [
+      g.destinationService,
+      {
+        created: g._sum.created ?? 0,
+        updated: g._sum.updated ?? 0,
+        unchanged: g._sum.unchanged ?? 0,
+        skipped: g._sum.skipped ?? 0,
+      },
+    ])
+  );
+
+  // Top skip reasons from the most recent results.
+  const reasonCounts = new Map<string, number>();
+  for (const row of skipRows) {
+    for (const reason of parseSkipReasons(row.skippedEntries)) {
+      reasonCounts.set(reason, (reasonCounts.get(reason) ?? 0) + 1);
+    }
+  }
+  const topSkipReasons = [...reasonCounts.entries()]
+    .map(([reason, count]) => ({ reason, count }))
+    .sort((a, b) => b.count - a.count || a.reason.localeCompare(b.reason))
+    .slice(0, TOP_SKIP_REASONS);
+
+  const recentFailures = failureRows.map((row) => ({
+    startedAt: row.startedAt.toISOString(),
+    userEmail: row.user.email,
+    trigger: row.trigger,
+    errorMessage: row.errorMessage ? row.errorMessage.slice(0, ERROR_MAX_CHARS) : null,
+  }));
+
+  return {
+    users: {
+      total: userTotal,
+      last7d: userLast7d,
+      last30d: userLast30d,
+      admins: userAdmins,
+      withNoConnections: usersNoConnections,
+      signupsPerDay: bucketByDay(
+        signupRows.map((r) => r.createdAt),
+        SERIES_DAYS,
+        now
+      ),
+    },
+    connections: {
+      perService,
+      usersWithN,
+      tokensExpired,
+      tokensExpiringSoon,
+    },
+    sources: {
+      perService: sourceService,
+      autoSyncCount,
+    },
+    runs: {
+      total: runTotal,
+      perStatus,
+      perTrigger: toRecord(runTriggerGroups.map((g) => ({ key: g.trigger, count: g._count._all }))),
+      last24h: runsLast24h,
+      successRate,
+      runsPerDay: bucketByDay(
+        runSeriesRows.map((r) => r.startedAt),
+        SERIES_DAYS,
+        now
+      ),
+      avgDurationMs: durationCount > 0 ? Math.round(durationSum / durationCount) : null,
+      lastRunAt: lastRun?.startedAt.toISOString() ?? null,
+      lastAutoRunAt: lastAutoRun?.startedAt.toISOString() ?? null,
+    },
+    entries: {
+      created: entriesSums.created ?? 0,
+      updated: entriesSums.updated ?? 0,
+      unchanged: entriesSums.unchanged ?? 0,
+      skipped: entriesSums.skipped ?? 0,
+      perDestinationService,
+    },
+    topSkipReasons,
+    recentFailures,
+    dbSizeBytes: await readSqliteSize(),
+  };
+}
