@@ -69,6 +69,7 @@
     "register": {
       "title": "Create an account",
       "subtitle": "The first account registered becomes the admin.",
+      "subtitleNeutral": "Sign up to start syncing your anime lists.",
       "submit": "Register",
       "footerPrompt": "Already have an account?",
       "footerLink": "Log in"

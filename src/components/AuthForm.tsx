@@ -9,7 +9,13 @@ import { Eye, EyeOff, Lock, LogIn, Mail, UserPlus } from "lucide-react";
 
 const MIN_PASSWORD_LENGTH = 8;
 
-export default function AuthForm({ mode }: { mode: "login" | "register" }) {
+export default function AuthForm({
+  mode,
+  isFirstUser = false,
+}: {
+  mode: "login" | "register";
+  isFirstUser?: boolean;
+}) {
   const t = useTranslations("auth");
   const router = useRouter();
   const isRegister = mode === "register";
@@ -58,7 +64,9 @@ export default function AuthForm({ mode }: { mode: "login" | "register" }) {
           </span>
           <div className="flex flex-col gap-1">
             <h1 className="text-xl font-semibold tracking-tight">{t(`${mode}.title`)}</h1>
-            <p className="text-sm text-default-500">{t(`${mode}.subtitle`)}</p>
+            <p className="text-sm text-default-500">
+              {isRegister && !isFirstUser ? t("register.subtitleNeutral") : t(`${mode}.subtitle`)}
+            </p>
           </div>
         </CardHeader>
 
