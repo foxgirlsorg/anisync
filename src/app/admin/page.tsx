@@ -35,9 +35,9 @@ export default async function AdminPage() {
 
 function Stat({ label, value }: { label: string; value: number }) {
   return (
-    <div className="rounded-lg border border-border bg-surface p-4">
+    <div className="rounded-lg border border-divider bg-content1 p-4">
       <div className="text-2xl font-semibold">{value}</div>
-      <div className="text-sm text-muted">{label}</div>
+      <div className="text-sm text-default-500">{label}</div>
     </div>
   );
 }

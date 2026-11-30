@@ -46,7 +46,7 @@ export default function DashboardClient({ email, connections, sourceService, aut
     <div className="flex flex-col gap-6">
       <div>
         <h1 className="text-xl font-semibold">Welcome, {email}</h1>
-        <p className="text-sm text-muted">Connect your accounts, then configure sync in Sync settings.</p>
+        <p className="text-sm text-default-500">Connect your accounts, then configure sync in Sync settings.</p>
       </div>
 
       {callbackNotice && (
@@ -66,18 +66,18 @@ export default function DashboardClient({ email, connections, sourceService, aut
           const conn = connectedByService.get(service);
           const isSource = sourceService === service;
           return (
-            <div key={service} className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-4">
+            <div key={service} className="flex flex-col gap-2 rounded-lg border border-divider bg-content1 p-4">
               <div className="flex items-center justify-between">
                 <span className="font-medium">{SERVICE_LABELS[service]}</span>
-                {isSource && <span className="rounded-full bg-accent/20 px-2 py-0.5 text-xs text-accent">Source</span>}
+                {isSource && <span className="rounded-full bg-primary/20 px-2 py-0.5 text-xs text-primary">Source</span>}
               </div>
               {conn ? (
                 <>
-                  <p className="text-sm text-muted">Connected as {conn.externalUsername}</p>
+                  <p className="text-sm text-default-500">Connected as {conn.externalUsername}</p>
                   <button
                     onClick={() => disconnect(service)}
                     disabled={disconnecting === service}
-                    className="mt-1 rounded-md border border-border py-1.5 text-sm text-danger disabled:opacity-50"
+                    className="mt-1 rounded-md border border-divider py-1.5 text-sm text-danger disabled:opacity-50"
                   >
                     {disconnecting === service ? "Disconnecting…" : "Disconnect"}
                   </button>
@@ -85,7 +85,7 @@ export default function DashboardClient({ email, connections, sourceService, aut
               ) : (
                 <a
                   href={`/api/connections/${service}/authorize`}
-                  className="mt-1 rounded-md bg-accent py-1.5 text-center text-sm font-medium text-accent-foreground"
+                  className="mt-1 rounded-md bg-primary py-1.5 text-center text-sm font-medium text-primary-foreground"
                 >
                   Connect
                 </a>
@@ -95,13 +95,13 @@ export default function DashboardClient({ email, connections, sourceService, aut
         })}
       </section>
 
-      <section className="rounded-lg border border-border bg-surface p-4">
+      <section className="rounded-lg border border-divider bg-content1 p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="font-medium">Manual sync</h2>
-            <p className="text-sm text-muted">
+            <p className="text-sm text-default-500">
               Auto-sync is {autoSyncEnabled ? "on" : "off"} — configure it in{" "}
-              <a href="/dashboard/sync" className="text-accent">
+              <a href="/dashboard/sync" className="text-primary">
                 Sync settings
               </a>
               .
@@ -110,12 +110,12 @@ export default function DashboardClient({ email, connections, sourceService, aut
           <button
             onClick={runSyncNow}
             disabled={syncing || !sourceService}
-            className="rounded-md bg-accent px-4 py-2 text-sm font-medium text-accent-foreground disabled:opacity-50"
+            className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50"
           >
             {syncing ? "Syncing…" : "Run sync now"}
           </button>
         </div>
-        {!sourceService && <p className="mt-2 text-sm text-muted">Pick a source account in Sync settings first.</p>}
+        {!sourceService && <p className="mt-2 text-sm text-default-500">Pick a source account in Sync settings first.</p>}
         {syncMessage && <p className="mt-2 text-sm">{syncMessage}</p>}
       </section>
     </div>

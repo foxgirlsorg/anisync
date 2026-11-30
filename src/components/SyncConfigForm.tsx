@@ -84,7 +84,7 @@ export default function SyncConfigForm({
 
   if (connectedServices.length === 0) {
     return (
-      <div className="rounded-lg border border-border bg-surface p-6 text-sm text-muted">
+      <div className="rounded-lg border border-divider bg-content1 p-6 text-sm text-default-500">
         Connect at least one account from the Dashboard before configuring sync.
       </div>
     );
@@ -94,17 +94,17 @@ export default function SyncConfigForm({
     <div className="flex flex-col gap-6">
       <div>
         <h1 className="text-xl font-semibold">Sync settings</h1>
-        <p className="text-sm text-muted">Choose which account is the source of truth, then tune each destination.</p>
+        <p className="text-sm text-default-500">Choose which account is the source of truth, then tune each destination.</p>
       </div>
 
-      <section className="rounded-lg border border-border bg-surface p-4">
+      <section className="rounded-lg border border-divider bg-content1 p-4">
         <h2 className="mb-3 font-medium">Source account</h2>
         <div className="flex flex-wrap gap-3">
           {connectedServices.map((service) => (
             <label
               key={service}
               className={`cursor-pointer rounded-md border px-3 py-1.5 text-sm ${
-                sourceService === service ? "border-accent text-accent" : "border-border text-muted"
+                sourceService === service ? "border-primary text-primary" : "border-divider text-default-500"
               }`}
             >
               <input
@@ -130,7 +130,7 @@ export default function SyncConfigForm({
           const dest = destinations.find((d) => d.service === service);
           if (!dest) return null;
           return (
-            <section key={service} className="rounded-lg border border-border bg-surface p-4">
+            <section key={service} className="rounded-lg border border-divider bg-content1 p-4">
               <div className="mb-3 flex items-center justify-between">
                 <h2 className="font-medium">{SERVICE_LABELS[service as ServiceId]} (destination)</h2>
                 <label className="flex items-center gap-2 text-sm">
@@ -189,11 +189,11 @@ export default function SyncConfigForm({
         <button
           onClick={save}
           disabled={saving || !sourceService}
-          className="rounded-md bg-accent px-4 py-2 text-sm font-medium text-accent-foreground disabled:opacity-50"
+          className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50"
         >
           {saving ? "Saving…" : "Save changes"}
         </button>
-        {message && <span className="text-sm text-muted">{message}</span>}
+        {message && <span className="text-sm text-default-500">{message}</span>}
       </div>
     </div>
   );

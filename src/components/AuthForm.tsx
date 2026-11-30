@@ -39,7 +39,7 @@ export default function AuthForm({ mode }: { mode: "login" | "register" }) {
   return (
     <div className="mx-auto mt-12 max-w-sm">
       <h1 className="mb-1 text-xl font-semibold">{mode === "login" ? "Log in" : "Create an account"}</h1>
-      <p className="mb-6 text-sm text-muted">
+      <p className="mb-6 text-sm text-default-500">
         {mode === "login" ? "Welcome back to AniSync." : "The first account registered becomes the admin."}
       </p>
       <form onSubmit={onSubmit} className="flex flex-col gap-3">
@@ -50,7 +50,7 @@ export default function AuthForm({ mode }: { mode: "login" | "register" }) {
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="rounded-md px-3 py-2 outline-none focus:border-accent"
+            className="rounded-md px-3 py-2 outline-none focus:border-primary"
           />
         </label>
         <label className="flex flex-col gap-1 text-sm">
@@ -61,7 +61,7 @@ export default function AuthForm({ mode }: { mode: "login" | "register" }) {
             minLength={8}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className="rounded-md px-3 py-2 outline-none focus:border-accent"
+            className="rounded-md px-3 py-2 outline-none focus:border-primary"
           />
         </label>
         {mode === "register" && (
@@ -73,7 +73,7 @@ export default function AuthForm({ mode }: { mode: "login" | "register" }) {
               minLength={8}
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
-              className="rounded-md px-3 py-2 outline-none focus:border-accent"
+              className="rounded-md px-3 py-2 outline-none focus:border-primary"
             />
           </label>
         )}
@@ -81,23 +81,23 @@ export default function AuthForm({ mode }: { mode: "login" | "register" }) {
         <button
           type="submit"
           disabled={loading}
-          className="mt-2 rounded-md bg-accent py-2 font-medium text-accent-foreground disabled:opacity-50"
+          className="mt-2 rounded-md bg-primary py-2 font-medium text-primary-foreground disabled:opacity-50"
         >
           {loading ? "Please wait…" : mode === "login" ? "Log in" : "Register"}
         </button>
       </form>
-      <p className="mt-4 text-sm text-muted">
+      <p className="mt-4 text-sm text-default-500">
         {mode === "login" ? (
           <>
             No account yet?{" "}
-            <a href="/register" className="text-accent">
+            <a href="/register" className="text-primary">
               Register
             </a>
           </>
         ) : (
           <>
             Already have an account?{" "}
-            <a href="/login" className="text-accent">
+            <a href="/login" className="text-primary">
               Log in
             </a>
           </>

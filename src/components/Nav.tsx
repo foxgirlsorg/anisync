@@ -15,10 +15,10 @@ export default async function Nav() {
     : [];
 
   return (
-    <header className="sticky top-0 z-20 border-b border-border bg-background/95 backdrop-blur">
+    <header className="sticky top-0 z-20 border-b border-divider bg-background/95 backdrop-blur">
       <div className="mx-auto flex h-14 max-w-5xl items-center justify-between px-4">
         <Link href={user ? "/dashboard" : "/"} className="font-semibold tracking-tight">
-          Ani<span className="text-accent">Sync</span>
+          Ani<span className="text-primary">Sync</span>
         </Link>
         <NavClient links={links} loggedIn={Boolean(user)} email={user?.email} />
       </div>

@@ -64,12 +64,12 @@ export default function IntegrationsForm() {
     }
   }
 
-  if (loading) return <p className="text-sm text-muted">Loading…</p>;
+  if (loading) return <p className="text-sm text-default-500">Loading…</p>;
 
   return (
-    <section className="rounded-lg border border-border bg-surface p-4">
+    <section className="rounded-lg border border-divider bg-content1 p-4">
       <h2 className="mb-1 font-medium">Integrations</h2>
-      <p className="mb-4 text-sm text-muted">
+      <p className="mb-4 text-sm text-default-500">
         API credentials for each service. Users can only connect accounts for services configured here.
       </p>
 
@@ -115,11 +115,11 @@ export default function IntegrationsForm() {
         <button
           onClick={save}
           disabled={saving}
-          className="rounded-md bg-accent px-4 py-2 text-sm font-medium text-accent-foreground disabled:opacity-50"
+          className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50"
         >
           {saving ? "Saving…" : "Save"}
         </button>
-        {message && <span className="text-sm text-muted">{message}</span>}
+        {message && <span className="text-sm text-default-500">{message}</span>}
       </div>
     </section>
   );
@@ -145,14 +145,14 @@ function Provider({
   children?: React.ReactNode;
 }) {
   return (
-    <div className="mb-4 border-t border-border pt-4 first:mt-0 first:border-t-0 first:pt-0">
+    <div className="mb-4 border-t border-divider pt-4 first:mt-0 first:border-t-0 first:pt-0">
       <div className="mb-1 flex items-center gap-2">
         <h3 className="font-medium">{title}</h3>
-        <span className={`text-xs ${configured ? "text-success" : "text-muted"}`}>
+        <span className={`text-xs ${configured ? "text-success" : "text-default-500"}`}>
           {configured ? "Configured" : "Not configured"}
         </span>
       </div>
-      <p className="mb-2 text-xs text-muted">{help}</p>
+      <p className="mb-2 text-xs text-default-500">{help}</p>
       <div className="grid gap-2 sm:grid-cols-2">
         <label className="flex flex-col gap-1 text-sm">
           Client ID
