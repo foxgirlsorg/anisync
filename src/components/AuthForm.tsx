@@ -1,20 +1,34 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import NextLink from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { Alert, Button, Card, CardBody, CardFooter, CardHeader, Form, Input, Link } from "@heroui/react";
+import { Alert, Button, Card, CardBody, CardFooter, CardHeader, Divider, Form, Input, Link } from "@heroui/react";
 import { Eye, EyeOff, Lock, LogIn, Mail, UserPlus } from "lucide-react";
+import { SERVICE_INITIALS, SERVICE_LABELS, ServiceId } from "@/lib/constants";
 
 const MIN_PASSWORD_LENGTH = 8;
+
+const OAUTH_ERROR_CODES = ["alreadyLinked", "stateInvalid", "denied", "notConfigured", "generic"] as const;
+
+function OAuthErrorNotice() {
+  const t = useTranslations("auth");
+  const searchParams = useSearchParams();
+  if (searchParams.get("oauth") !== "error") return null;
+  const code = searchParams.get("code") ?? "";
+  const key = OAUTH_ERROR_CODES.includes(code as (typeof OAUTH_ERROR_CODES)[number]) ? code : "generic";
+  return <Alert color="danger" variant="flat" title={t(`oauthError.${key}`)} />;
+}
 
 export default function AuthForm({
   mode,
   isFirstUser = false,
+  providers = [],
 }: {
   mode: "login" | "register";
   isFirstUser?: boolean;
+  providers?: ServiceId[];
 }) {
   const t = useTranslations("auth");
   const router = useRouter();
@@ -71,6 +85,10 @@ export default function AuthForm({
         </CardHeader>
 
         <CardBody className="gap-4 px-6 py-6">
+          <Suspense fallback={null}>
+            <OAuthErrorNotice />
+          </Suspense>
+
           {serverError && (
             <Alert color="danger" variant="flat" title={serverError} />
           )}
@@ -157,8 +175,39 @@ export default function AuthForm({
             </Button>
           </Form>
 
-          {/* provider sign-in buttons go here */}
-          <div className="flex flex-col gap-2"></div>
+          {providers.length > 0 && (
+            <div className="flex flex-col gap-3">
+              <div className="flex items-center gap-3 text-xs text-default-500">
+                <Divider className="flex-1" />
+                <span>{t("orContinueWith")}</span>
+                <Divider className="flex-1" />
+              </div>
+              <div className="flex flex-col gap-2">
+                {providers.map((service) => (
+                  <Button
+                    key={service}
+                    as="a"
+                    href={`/api/connections/${service}/authorize?intent=${isRegister ? "register" : "login"}`}
+                    variant="bordered"
+                    fullWidth
+                    size="lg"
+                    className="font-medium"
+                    startContent={
+                      <span
+                        aria-hidden="true"
+                        className="flex h-7 w-7 items-center justify-center rounded-md bg-default-100 text-sm font-semibold text-foreground"
+                      >
+                        {SERVICE_INITIALS[service]}
+                      </span>
+                    }
+                  >
+                    {t("continueWith", { service: SERVICE_LABELS[service] })}
+                  </Button>
+                ))}
+              </div>
+              {isRegister && <p className="text-center text-xs text-default-500">{t("register.providerHint")}</p>}
+            </div>
+          )}
         </CardBody>
 
         <CardFooter className="justify-center gap-1 border-t border-divider px-6 py-4 text-sm text-default-500">

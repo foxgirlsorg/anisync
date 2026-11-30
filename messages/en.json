@@ -72,7 +72,8 @@
       "subtitleNeutral": "Sign up to start syncing your anime lists.",
       "submit": "Register",
       "footerPrompt": "Already have an account?",
-      "footerLink": "Log in"
+      "footerLink": "Log in",
+      "providerHint": "Registering with a service makes it your main sync source."
     },
     "email": "Email",
     "emailPlaceholder": "you@example.com",
@@ -84,7 +85,16 @@
     "hidePassword": "Hide password",
     "passwordsMismatch": "Passwords don't match",
     "submitting": "Please wait…",
-    "genericError": "Something went wrong"
+    "genericError": "Something went wrong",
+    "orContinueWith": "or continue with",
+    "continueWith": "Continue with {service}",
+    "oauthError": {
+      "alreadyLinked": "This service account is already linked to another AniSync user.",
+      "stateInvalid": "This sign-in expired or was started in another session. Please try again.",
+      "denied": "Access was denied by the provider.",
+      "notConfigured": "This service isn't configured yet. Ask an admin to set it up.",
+      "generic": "Sign-in with the service failed. Please try again."
+    }
   },
   "dashboard": {
     "welcome": "Welcome, {name}",
@@ -97,7 +107,9 @@
       "reasons": {
         "stateInvalid": "This sign-in expired or was started in another session. Please try again.",
         "denied": "Access was denied by the provider.",
-        "generic": "Something went wrong. Please try again."
+        "generic": "Something went wrong. Please try again.",
+        "alreadyLinked": "This account is already linked to another AniSync user.",
+        "notConfigured": "This service isn't configured yet. Ask an admin to set it up."
       }
     },
     "services": {
@@ -132,7 +144,8 @@
       "startedBody": "Results will appear in History.",
       "failedTitle": "Sync failed",
       "failedFallback": "Sync failed"
-    }
+    },
+    "lastLoginMethod": "This is your only way to sign in. Set a password or connect another account first."
   },
   "sync": {
     "title": "Sync settings",
