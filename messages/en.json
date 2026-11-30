@@ -455,5 +455,55 @@
         "of": "{count} of {total}"
       }
     }
+  },
+  "account": {
+    "title": "Account",
+    "subtitle": "Your name, sign-in details and language.",
+    "genericError": "Something went wrong. Please try again.",
+    "profile": {
+      "title": "Profile",
+      "description": "How your name and email appear in AniSync.",
+      "displayName": "Display name",
+      "displayNameHelp": "Up to {max} characters.",
+      "displayNameEmpty": "Enter a display name.",
+      "displayNameTooLong": "Use at most {max} characters.",
+      "email": "Email",
+      "emailPlaceholder": "you@example.com",
+      "emailHelp": "Optional. Needed to sign in with a password.",
+      "emailInvalid": "Enter a valid email address.",
+      "emailTaken": "Another account already uses this email.",
+      "emailCannotClear": "You can change your email, but not remove it.",
+      "save": "Save profile",
+      "saved": "Profile saved",
+      "saveFailed": "Couldn't save your profile"
+    },
+    "language": {
+      "title": "Language",
+      "description": "The language AniSync uses for your account.",
+      "label": "Language",
+      "saved": "Language updated",
+      "saveFailed": "Couldn't change the language"
+    },
+    "password": {
+      "titleSet": "Set a password",
+      "titleChange": "Change password",
+      "descriptionSet": "Also sign in with your email and a password, besides your linked services.",
+      "descriptionChange": "Choose a new password for signing in with your email.",
+      "current": "Current password",
+      "new": "New password",
+      "confirm": "Confirm new password",
+      "hint": "At least {min} characters",
+      "tooShort": "Use at least {min} characters.",
+      "mismatch": "Passwords don't match.",
+      "currentRequired": "Enter your current password.",
+      "currentIncorrect": "Your current password is incorrect.",
+      "emailRequired": "Add an email in the profile section above before setting a password.",
+      "submitSet": "Set password",
+      "submitChange": "Change password",
+      "saved": "Password saved",
+      "saveFailed": "Couldn't save your password",
+      "show": "Show password",
+      "hide": "Hide password"
+    }
   }
 }

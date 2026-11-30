@@ -3,6 +3,7 @@ import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { SERVICES, ServiceId } from "@/lib/constants";
 import { handleApiError } from "@/lib/apiError";
+import { hasPasswordLogin } from "@/lib/accountValidation";
 
 export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ service: string }> }) {
   try {
@@ -12,8 +13,8 @@ export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ 
       return NextResponse.json({ error: "Unknown service" }, { status: 400 });
     }
 
-    // Accounts without a password only have provider sign-in: keep at least one linked identity.
-    if (user.passwordHash === null) {
+    // Without a password and email there is no password sign-in: keep at least one linked identity.
+    if (!hasPasswordLogin(user)) {
       const target = await prisma.serviceConnection.findUnique({
         where: { userId_service: { userId: user.id, service } },
         select: { externalUserId: true },

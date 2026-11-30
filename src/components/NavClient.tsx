@@ -17,7 +17,7 @@ import {
   NavbarContent,
   NavbarItem,
 } from "@heroui/react";
-import { History, Info, LayoutDashboard, LogIn, LogOut, RefreshCw, ShieldCheck, UserPlus, type LucideIcon } from "lucide-react";
+import { History, Info, LayoutDashboard, LogIn, LogOut, RefreshCw, ShieldCheck, UserPlus, UserRound, type LucideIcon } from "lucide-react";
 import LanguageSwitch from "@/components/LanguageSwitch";
 
 export type NavLinkKey = "dashboard" | "sync" | "history" | "admin";
@@ -99,11 +99,15 @@ export default function NavClient({
               <DropdownMenu
                 aria-label={t("account")}
                 onAction={(key) => {
+                  if (key === "account") router.push("/account");
                   if (key === "about") router.push("/about");
                   if (key === "logout") void logout();
                 }}
               >
                 <DropdownSection title={displayName} showDivider>
+                  <DropdownItem key="account" startContent={<UserRound size={16} aria-hidden="true" />}>
+                    {t("account")}
+                  </DropdownItem>
                   <DropdownItem key="about" startContent={<Info size={16} aria-hidden="true" />}>
                     {t("about")}
                   </DropdownItem>

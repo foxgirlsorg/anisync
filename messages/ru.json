@@ -455,5 +455,55 @@
         "of": "{count} из {total}"
       }
     }
+  },
+  "account": {
+    "title": "Аккаунт",
+    "subtitle": "Имя, данные для входа и язык.",
+    "genericError": "Что-то пошло не так. Попробуйте ещё раз.",
+    "profile": {
+      "title": "Профиль",
+      "description": "Как ваше имя и email отображаются в AniSync.",
+      "displayName": "Отображаемое имя",
+      "displayNameHelp": "До {max} символов.",
+      "displayNameEmpty": "Введите отображаемое имя.",
+      "displayNameTooLong": "Не более {max} символов.",
+      "email": "Email",
+      "emailPlaceholder": "you@example.com",
+      "emailHelp": "Необязательно. Нужен для входа по паролю.",
+      "emailInvalid": "Введите корректный email.",
+      "emailTaken": "Этот email уже используется другим аккаунтом.",
+      "emailCannotClear": "Email можно изменить, но нельзя удалить.",
+      "save": "Сохранить профиль",
+      "saved": "Профиль сохранён",
+      "saveFailed": "Не удалось сохранить профиль"
+    },
+    "language": {
+      "title": "Язык",
+      "description": "Язык интерфейса AniSync для вашего аккаунта.",
+      "label": "Язык",
+      "saved": "Язык изменён",
+      "saveFailed": "Не удалось сменить язык"
+    },
+    "password": {
+      "titleSet": "Задать пароль",
+      "titleChange": "Смена пароля",
+      "descriptionSet": "Входите также по email и паролю, помимо подключённых сервисов.",
+      "descriptionChange": "Введите новый пароль для входа по email.",
+      "current": "Текущий пароль",
+      "new": "Новый пароль",
+      "confirm": "Повторите новый пароль",
+      "hint": "Не менее {min} символов",
+      "tooShort": "Нужно не менее {min} символов.",
+      "mismatch": "Пароли не совпадают.",
+      "currentRequired": "Введите текущий пароль.",
+      "currentIncorrect": "Текущий пароль неверный.",
+      "emailRequired": "Сначала укажите email в разделе профиля выше, затем задайте пароль.",
+      "submitSet": "Задать пароль",
+      "submitChange": "Сменить пароль",
+      "saved": "Пароль сохранён",
+      "saveFailed": "Не удалось сохранить пароль",
+      "show": "Показать пароль",
+      "hide": "Скрыть пароль"
+    }
   }
 }
