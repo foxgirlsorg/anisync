@@ -79,7 +79,7 @@ export default function NavClient({
         </NavbarContent>
       )}
 
-      <NavbarContent justify="end" className="gap-2 sm:gap-3">
+      <NavbarContent justify="end" className="items-center gap-1 sm:gap-2">
         <NavbarItem>
           <LanguageSwitch />
         </NavbarItem>
@@ -128,15 +128,28 @@ export default function NavClient({
         ) : (
           <>
             <NavbarItem className="hidden sm:flex">
-              <Link as={NextLink} href="/about" size="sm" color="foreground">
+              <Button
+                as={NextLink}
+                href="/about"
+                variant="light"
+                size="sm"
+                className="h-8 gap-1.5 px-3 text-sm font-medium"
+                startContent={<Info size={16} strokeWidth={1.75} aria-hidden="true" />}
+              >
                 {t("about")}
-              </Link>
+              </Button>
             </NavbarItem>
             <NavbarItem>
-              <Link as={NextLink} href="/login" size="sm" color="foreground" className="gap-1.5">
-                <LogIn size={16} strokeWidth={1.75} aria-hidden="true" className="hidden sm:block" />
+              <Button
+                as={NextLink}
+                href="/login"
+                variant="light"
+                size="sm"
+                className="h-8 gap-1.5 px-3 text-sm font-medium"
+                startContent={<LogIn size={16} strokeWidth={1.75} aria-hidden="true" className="hidden sm:block" />}
+              >
                 {t("login")}
-              </Link>
+              </Button>
             </NavbarItem>
             <NavbarItem>
               <Button
@@ -144,7 +157,7 @@ export default function NavClient({
                 href="/register"
                 color="primary"
                 size="sm"
-                className="font-medium"
+                className="h-8 gap-1.5 px-3 text-sm font-medium"
                 startContent={<UserPlus size={16} strokeWidth={1.75} aria-hidden="true" className="hidden sm:block" />}
               >
                 {t("register")}
