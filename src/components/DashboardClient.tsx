@@ -45,6 +45,11 @@ type Props = {
 
 type NoticeCode = KnownOAuthErrorCode;
 
+// Pin the label colour on every connect button. The global `a { color: inherit }`
+// rule in globals.css overrides HeroUI's primary-foreground on <a> buttons only,
+// so without this the AniLiberty <button> rendered dark while the links rendered light.
+const CONNECT_BUTTON_CLASS = "text-foreground";
+
 export default function DashboardClient({
   email,
   displayName,
@@ -181,13 +186,16 @@ export default function DashboardClient({
           </Card>
         )}
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="flex flex-wrap gap-4">
           {SERVICES.map((service) => {
             const conn = connectedByService.get(service);
             const isSource = sourceService === service;
             const name = SERVICE_LABELS[service];
             return (
-              <Card key={service} className="border border-divider bg-content1 shadow-none">
+              <Card
+                key={service}
+                className="min-w-[14rem] flex-1 basis-0 border border-divider bg-content1 shadow-none"
+              >
                 <CardHeader className="flex items-start justify-between gap-3 px-5 pt-5">
                   <div className="flex items-center gap-3">
                     <span
@@ -234,6 +242,7 @@ export default function DashboardClient({
                     <Button
                       color="primary"
                       fullWidth
+                      className={CONNECT_BUTTON_CLASS}
                       startContent={<Plug size={16} strokeWidth={1.75} aria-hidden="true" />}
                       onPress={aniliberty.onOpen}
                     >
@@ -245,6 +254,7 @@ export default function DashboardClient({
                       href={`/api/connections/${service}/authorize`}
                       color="primary"
                       fullWidth
+                      className={CONNECT_BUTTON_CLASS}
                       startContent={<Plug size={16} strokeWidth={1.75} aria-hidden="true" />}
                     >
                       {t("services.connect")}
