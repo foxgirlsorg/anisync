@@ -109,7 +109,7 @@ export default function AuthForm({
     }
   }
 
-  const footerLinkHref = isRegister ? "/login" : "/register";
+  const footerLinkHref = isRegister ? "/login" : "/signup";
 
   return (
     // lg+: take the section out of main's flow and pin it to the body's full width (inset-x-0), so it

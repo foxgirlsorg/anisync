@@ -4,8 +4,8 @@ import { getLocale, getMessages } from "next-intl/server";
 import { GeistSans } from "geist/font/sans";
 import { GeistMono } from "geist/font/mono";
 import Nav from "@/components/Nav";
-import { Providers } from "./providers";
-import "./globals.css";
+import { Providers } from "../providers";
+import "../globals.css";
 
 export const metadata: Metadata = {
   title: "AniSync",

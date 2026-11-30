@@ -154,7 +154,7 @@ export default function NavClient({
             <NavbarItem>
               <Button
                 as={NextLink}
-                href="/register"
+                href="/signup"
                 color="primary"
                 size="sm"
                 className="h-8 gap-1.5 px-3 text-sm font-medium"
