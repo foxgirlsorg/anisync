@@ -1066,6 +1066,12 @@ export default async function LandingPage() {
                   <li>
                     <a href="/about">{t("footer.linkAbout")}</a>
                   </li>
+                  <li>
+                    <a href="/terms">{t("footer.terms")}</a>
+                  </li>
+                  <li>
+                    <a href="/privacy">{t("footer.privacy")}</a>
+                  </li>
                 </ul>
               </div>
               <div className="span-2 footer__col">

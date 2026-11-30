@@ -248,6 +248,28 @@ export default function AuthForm({
               >
                 {loading ? t("submitting") : t(`${mode}.submit`)}
               </Button>
+
+              {isRegister && (
+                <p className="text-center text-xs text-default-500">
+                  {(t.raw("legal.text") as string).split(/(\{terms\}|\{privacy\})/).map((part, i) => {
+                    if (part === "{terms}") {
+                      return (
+                        <NextLink key={i} href="/terms" className="text-primary hover:underline">
+                          {t("legal.terms")}
+                        </NextLink>
+                      );
+                    }
+                    if (part === "{privacy}") {
+                      return (
+                        <NextLink key={i} href="/privacy" className="text-primary hover:underline">
+                          {t("legal.privacy")}
+                        </NextLink>
+                      );
+                    }
+                    return part;
+                  })}
+                </p>
+              )}
             </Form>
 
             {providers.length > 0 && (

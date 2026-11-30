@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db";
 import { SYNC_SERVICES, type SyncServiceId } from "@/lib/constants";
 import AccountForm from "@/components/AccountForm";
 import ExportCard from "@/components/ExportCard";
+import DeleteAccountCard from "@/components/DeleteAccountCard";
 
 export default async function AccountPage() {
   const user = await getCurrentUser();
@@ -25,6 +26,7 @@ export default async function AccountPage() {
         hasPassword={user.passwordHash !== null}
       />
       <ExportCard services={exportable} />
+      <DeleteAccountCard hasPassword={user.passwordHash !== null} />
     </div>
   );
 }

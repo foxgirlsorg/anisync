@@ -22,6 +22,13 @@
       "sync": "Sync",
       "history": "History",
       "admin": "Admin"
+    },
+    "adminSection": "Admin",
+    "adminLinks": {
+      "overview": "Overview",
+      "users": "Users",
+      "integrations": "Integrations",
+      "settings": "Settings"
     }
   },
   "about": {
@@ -75,6 +82,11 @@
       "footerPrompt": "Already have an account?",
       "footerLink": "Log in",
       "providerHint": "Registering with a service makes it your main sync source."
+    },
+    "legal": {
+      "text": "By creating an account you agree to the {terms} and {privacy}.",
+      "terms": "Terms of Service",
+      "privacy": "Privacy Policy"
     },
     "email": "Email",
     "emailPlaceholder": "you@example.com",
@@ -609,6 +621,10 @@
         "invalidRecipient": "Enter a valid recipient address.",
         "unknown": "Something went wrong."
       }
+    },
+    "settings": {
+      "title": "Settings",
+      "description": "Default language and outgoing email for this instance."
     }
   },
   "export": {
@@ -673,6 +689,20 @@
       "saveFailed": "Couldn't save your password",
       "show": "Show password",
       "hide": "Hide password"
+    },
+    "delete": {
+      "title": "Delete account",
+      "description": "Permanently delete your account, service connections, sync settings and history.",
+      "button": "Delete account",
+      "dialogTitle": "Delete your account?",
+      "dialogBody": "This can't be undone. Your account, stored service tokens, sync settings and sync history are deleted. Your lists on MyAnimeList, AniList, Shikimori and AniLiberty are not touched.",
+      "password": "Confirm with your password",
+      "cancel": "Cancel",
+      "confirm": "Delete forever",
+      "wrongPassword": "That password is incorrect.",
+      "lastAdmin": "You are the only administrator. Promote another user first.",
+      "failed": "Couldn't delete the account. Please try again.",
+      "done": "Account deleted"
     }
   },
   "runStats": {
@@ -902,11 +932,22 @@
       "linkSignin": "Create account",
       "linkLogin": "Log in",
       "linkAbout": "About AniSync",
+      "terms": "Terms of Service",
+      "privacy": "Privacy Policy",
       "linkGithub": "GitHub repository",
       "linkIssues": "Report an issue",
       "linkLicense": "MIT license",
       "legal": "© 2026 foxgirlsorg · MIT License",
       "credits": "Product names and logos are trademarks of their owners"
     }
+  },
+  "footer": {
+    "label": "Footer",
+    "about": "About",
+    "terms": "Terms of Service",
+    "privacy": "Privacy Policy"
+  },
+  "legal": {
+    "operatorFallback": "the administrator of this AniSync instance"
   }
 }
