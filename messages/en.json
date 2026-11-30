@@ -95,5 +95,85 @@
       "failedTitle": "Sync failed",
       "failedFallback": "Sync failed"
     }
+  },
+  "sync": {
+    "title": "Sync settings",
+    "subtitle": "Choose the source of truth, then decide what each destination receives.",
+    "unsaved": "Unsaved changes",
+    "allSaved": "All changes saved",
+    "saved": "Settings saved",
+    "saveFailed": "Couldn't save settings",
+    "fallbackError": "Failed to save",
+    "save": "Save changes",
+    "saving": "Saving…",
+    "source": {
+      "title": "Source account",
+      "description": "Your lists are read from this account and copied to the others.",
+      "autoTitle": "Auto-sync",
+      "autoDescription": "Sync automatically every 24 hours.",
+      "needSource": "Pick a source account before saving."
+    },
+    "destination": {
+      "role": "Destination",
+      "enabled": "Sync to this account",
+      "enabledDescription": "Turn off to keep this account out of syncs.",
+      "destructiveTitle": "Destructive import",
+      "destructiveWarning": "This also removes titles here that aren't in the source list. Removed titles can't be restored by the app.",
+      "destructiveToggle": "Remove titles missing from the source",
+      "fieldsTitle": "What to import",
+      "ratingRounding": "Rating rounding",
+      "ratingModes": {
+        "NEAREST": "Nearest",
+        "UP": "Round up",
+        "DOWN": "Round down"
+      },
+      "fields": {
+        "importAnime": "Anime titles",
+        "importManga": "Manga titles",
+        "importStatus": "Status changes",
+        "importProgress": "Episode and chapter progress",
+        "importRatings": "Ratings",
+        "importNotes": "Notes",
+        "importCustomLists": "Custom lists and tags",
+        "importStartDate": "Start date",
+        "importFinishDate": "Finish date",
+        "importRewatches": "Rewatch and reread count",
+        "importPriority": "Priority (MAL only)"
+      }
+    },
+    "empty": {
+      "title": "Connect an account first",
+      "body": "Sync needs at least one connected account. Connect one on the dashboard, then come back here.",
+      "cta": "Go to dashboard"
+    }
+  },
+  "history": {
+    "title": "Sync history",
+    "subtitle": "Results of your latest syncs, newest first.",
+    "status": {
+      "success": "Success",
+      "error": "Failed",
+      "running": "Running"
+    },
+    "trigger": {
+      "manual": "Manual",
+      "scheduled": "Scheduled"
+    },
+    "stats": {
+      "created": "Created",
+      "updated": "Updated",
+      "unchanged": "Up to date",
+      "skipped": "Skipped"
+    },
+    "skippedButton": "{count, plural, one {# skipped title} other {# skipped titles}}",
+    "skippedTitle": "Skipped titles: {service}",
+    "skippedDescription": "These titles weren't synced. The reason is shown under each one.",
+    "close": "Close",
+    "errorTitle": "This sync failed",
+    "empty": {
+      "title": "No syncs yet",
+      "body": "Run a sync from the dashboard and its results will appear here.",
+      "cta": "Go to dashboard"
+    }
   }
 }

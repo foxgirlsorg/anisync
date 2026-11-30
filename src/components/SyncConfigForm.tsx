@@ -1,8 +1,37 @@
 "use client";
 
 import { useState } from "react";
+import NextLink from "next/link";
 import { useRouter } from "next/navigation";
-import { SERVICE_LABELS, ServiceId } from "@/lib/constants";
+import { useTranslations } from "next-intl";
+import {
+  addToast,
+  Alert,
+  Button,
+  Card,
+  CardBody,
+  CardHeader,
+  Checkbox,
+  CheckboxGroup,
+  Radio,
+  RadioGroup,
+  Select,
+  SelectItem,
+  Switch,
+} from "@heroui/react";
+import {
+  ArrowRightLeft,
+  Cable,
+  CircleDot,
+  CircleCheck,
+  LayoutDashboard,
+  Power,
+  RefreshCw,
+  Save,
+  Star,
+  TriangleAlert,
+} from "lucide-react";
+import { RATING_ROUND_MODES, RatingRoundMode, SERVICE_LABELS, ServiceId } from "@/lib/constants";
 
 type Destination = {
   service: string;
@@ -13,7 +42,7 @@ type Destination = {
   importStatus: boolean;
   importProgress: boolean;
   importRatings: boolean;
-  ratingRoundMode: "NEAREST" | "UP" | "DOWN";
+  ratingRoundMode: RatingRoundMode;
   importNotes: boolean;
   importCustomLists: boolean;
   importStartDate: boolean;
@@ -22,19 +51,26 @@ type Destination = {
   importPriority: boolean;
 };
 
-const TOGGLE_FIELDS: { key: keyof Destination; label: string }[] = [
-  { key: "importAnime", label: "Sync anime" },
-  { key: "importManga", label: "Sync manga" },
-  { key: "importStatus", label: "Title status changes" },
-  { key: "importProgress", label: "Episode/chapter progress" },
-  { key: "importRatings", label: "Ratings" },
-  { key: "importNotes", label: "Notes" },
-  { key: "importCustomLists", label: "Custom lists / tags" },
-  { key: "importStartDate", label: "Start date" },
-  { key: "importFinishDate", label: "Finish date" },
-  { key: "importRewatches", label: "Rewatch/reread count" },
-  { key: "importPriority", label: "Priority (MAL only)" },
-];
+const FIELD_KEYS = [
+  "importAnime",
+  "importManga",
+  "importStatus",
+  "importProgress",
+  "importRatings",
+  "importNotes",
+  "importCustomLists",
+  "importStartDate",
+  "importFinishDate",
+  "importRewatches",
+  "importPriority",
+] as const;
+type FieldKey = (typeof FIELD_KEYS)[number];
+
+const SERVICE_INITIALS: Record<ServiceId, string> = {
+  MAL: "M",
+  ANILIST: "A",
+  SHIKIMORI: "S",
+};
 
 export default function SyncConfigForm({
   connectedServices,
@@ -47,20 +83,29 @@ export default function SyncConfigForm({
   autoSyncEnabled: boolean;
   destinations: Destination[];
 }) {
+  const t = useTranslations("sync");
   const router = useRouter();
   const [sourceService, setSourceService] = useState(initialSource);
   const [autoSyncEnabled, setAutoSyncEnabled] = useState(initialAutoSync);
   const [destinations, setDestinations] = useState(initialDestinations);
   const [saving, setSaving] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
+
+  const dirty =
+    JSON.stringify({ sourceService, autoSyncEnabled, destinations }) !==
+    JSON.stringify({ sourceService: initialSource, autoSyncEnabled: initialAutoSync, destinations: initialDestinations });
 
   function updateDest(service: string, patch: Partial<Destination>) {
     setDestinations((ds) => ds.map((d) => (d.service === service ? { ...d, ...patch } : d)));
   }
 
+  function setFields(service: string, selected: string[]) {
+    const patch: Partial<Record<FieldKey, boolean>> = {};
+    for (const key of FIELD_KEYS) patch[key] = selected.includes(key);
+    updateDest(service, patch as Partial<Destination>);
+  }
+
   async function save() {
     setSaving(true);
-    setMessage(null);
     try {
       const res = await fetch("/api/sync-config", {
         method: "PUT",
@@ -72,128 +117,237 @@ export default function SyncConfigForm({
         }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Failed to save");
-      setMessage("Saved.");
+      if (!res.ok) throw new Error(data.error || t("fallbackError"));
+      addToast({ title: t("saved"), color: "success", variant: "flat" });
       router.refresh();
     } catch (err) {
-      setMessage((err as Error).message);
+      addToast({
+        title: t("saveFailed"),
+        description: (err as Error).message,
+        color: "danger",
+        variant: "flat",
+      });
     } finally {
       setSaving(false);
     }
   }
 
+  const header = (
+    <div className="flex flex-col gap-1">
+      <h1 className="text-xl font-semibold tracking-tight">{t("title")}</h1>
+      <p className="text-sm text-default-500">{t("subtitle")}</p>
+    </div>
+  );
+
   if (connectedServices.length === 0) {
     return (
-      <div className="rounded-lg border border-divider bg-content1 p-6 text-sm text-default-500">
-        Connect at least one account from the Dashboard before configuring sync.
+      <div className="flex flex-col gap-6">
+        {header}
+        <Card className="border border-dashed border-divider bg-content1 shadow-none">
+          <CardBody className="flex flex-col items-center gap-4 px-6 py-10 text-center">
+            <span className="flex h-14 w-14 items-center justify-center rounded-full bg-primary/15 text-primary">
+              <Cable size={26} strokeWidth={1.75} aria-hidden="true" />
+            </span>
+            <div className="flex max-w-sm flex-col gap-1">
+              <h2 className="font-semibold">{t("empty.title")}</h2>
+              <p className="text-sm text-default-500">{t("empty.body")}</p>
+            </div>
+            <Button
+              as={NextLink}
+              href="/dashboard"
+              color="primary"
+              startContent={<LayoutDashboard size={16} strokeWidth={1.75} aria-hidden="true" />}
+            >
+              {t("empty.cta")}
+            </Button>
+          </CardBody>
+        </Card>
       </div>
     );
   }
 
+  const destinationServices = connectedServices.filter((s) => s !== sourceService);
+
   return (
     <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-xl font-semibold">Sync settings</h1>
-        <p className="text-sm text-default-500">Choose which account is the source of truth, then tune each destination.</p>
-      </div>
+      {header}
 
-      <section className="rounded-lg border border-divider bg-content1 p-4">
-        <h2 className="mb-3 font-medium">Source account</h2>
-        <div className="flex flex-wrap gap-3">
-          {connectedServices.map((service) => (
-            <label
-              key={service}
-              className={`cursor-pointer rounded-md border px-3 py-1.5 text-sm ${
-                sourceService === service ? "border-primary text-primary" : "border-divider text-default-500"
-              }`}
-            >
-              <input
-                type="radio"
-                name="source"
-                className="mr-2"
-                checked={sourceService === service}
-                onChange={() => setSourceService(service)}
+      <Card className="border border-divider bg-content1 shadow-none">
+        <CardHeader className="flex items-start gap-3 px-5 pt-5">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/15 text-primary">
+            <ArrowRightLeft size={20} strokeWidth={1.75} aria-hidden="true" />
+          </span>
+          <div className="flex flex-col gap-1">
+            <h2 className="font-medium">{t("source.title")}</h2>
+            <p className="text-sm text-default-500">{t("source.description")}</p>
+          </div>
+        </CardHeader>
+
+        <CardBody className="gap-5 px-5 py-4">
+          <RadioGroup
+            aria-label={t("source.title")}
+            value={sourceService ?? ""}
+            onValueChange={(value) => setSourceService(value as ServiceId)}
+            classNames={{ wrapper: "gap-2" }}
+          >
+            {connectedServices.map((service) => (
+              <Radio
+                key={service}
+                value={service}
+                classNames={{
+                  base: "m-0 w-full max-w-full cursor-pointer rounded-medium border border-divider px-4 py-3 transition-colors data-[selected=true]:border-primary data-[selected=true]:bg-primary/10",
+                  wrapper: "group-data-[selected=true]:border-primary",
+                  label: "text-sm font-medium",
+                }}
+              >
+                {SERVICE_LABELS[service as ServiceId]}
+              </Radio>
+            ))}
+          </RadioGroup>
+
+          {!sourceService && (
+            <p className="text-sm text-warning">{t("source.needSource")}</p>
+          )}
+
+          <div className="flex items-center justify-between gap-4 rounded-medium bg-default-100 px-4 py-3">
+            <div className="flex min-w-0 items-center gap-3">
+              <RefreshCw size={18} strokeWidth={1.75} className="shrink-0 text-default-500" aria-hidden="true" />
+              <div className="flex min-w-0 flex-col">
+                <span className="text-sm font-medium">{t("source.autoTitle")}</span>
+                <span className="text-xs text-default-500">{t("source.autoDescription")}</span>
+              </div>
+            </div>
+            <Switch
+              aria-label={t("source.autoTitle")}
+              isSelected={autoSyncEnabled}
+              onValueChange={setAutoSyncEnabled}
+            />
+          </div>
+        </CardBody>
+      </Card>
+
+      {destinationServices.map((service) => {
+        const dest = destinations.find((d) => d.service === service);
+        if (!dest) return null;
+        const name = SERVICE_LABELS[service as ServiceId];
+        return (
+          <Card key={service} className="border border-divider bg-content1 shadow-none">
+            <CardHeader className="flex items-center gap-3 px-5 pt-5">
+              <span
+                aria-hidden="true"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-default-100 text-base font-semibold text-foreground"
+              >
+                {SERVICE_INITIALS[service as ServiceId]}
+              </span>
+              <div className="flex min-w-0 flex-col">
+                <h2 className="truncate font-medium">{name}</h2>
+                <p className="text-xs text-default-500">{t("destination.role")}</p>
+              </div>
+            </CardHeader>
+
+            <CardBody className="gap-5 px-5 py-4">
+              <div className="flex items-center justify-between gap-4">
+                <div className="flex min-w-0 items-center gap-3">
+                  <Power size={18} strokeWidth={1.75} className="shrink-0 text-default-500" aria-hidden="true" />
+                  <div className="flex min-w-0 flex-col">
+                    <span className="text-sm font-medium">{t("destination.enabled")}</span>
+                    <span className="text-xs text-default-500">{t("destination.enabledDescription")}</span>
+                  </div>
+                </div>
+                <Switch
+                  aria-label={t("destination.enabled")}
+                  isSelected={dest.enabled}
+                  onValueChange={(value) => updateDest(service, { enabled: value })}
+                />
+              </div>
+
+              <Alert
+                color="danger"
+                variant="faded"
+                icon={<TriangleAlert size={18} strokeWidth={1.75} aria-hidden="true" />}
+                title={t("destination.destructiveTitle")}
+                description={
+                  <div className="flex flex-col gap-3">
+                    <p>{t("destination.destructiveWarning")}</p>
+                    <Switch
+                      size="sm"
+                      color="danger"
+                      isSelected={dest.destructive}
+                      onValueChange={(value) => updateDest(service, { destructive: value })}
+                    >
+                      {t("destination.destructiveToggle")}
+                    </Switch>
+                  </div>
+                }
               />
-              {SERVICE_LABELS[service as ServiceId]}
-            </label>
-          ))}
-        </div>
-        <label className="mt-4 flex items-center gap-2 text-sm">
-          <input type="checkbox" checked={autoSyncEnabled} onChange={(e) => setAutoSyncEnabled(e.target.checked)} />
-          Auto-sync every 24 hours
-        </label>
-      </section>
 
-      {connectedServices
-        .filter((s) => s !== sourceService)
-        .map((service) => {
-          const dest = destinations.find((d) => d.service === service);
-          if (!dest) return null;
-          return (
-            <section key={service} className="rounded-lg border border-divider bg-content1 p-4">
-              <div className="mb-3 flex items-center justify-between">
-                <h2 className="font-medium">{SERVICE_LABELS[service as ServiceId]} (destination)</h2>
-                <label className="flex items-center gap-2 text-sm">
-                  <input
-                    type="checkbox"
-                    checked={dest.enabled}
-                    onChange={(e) => updateDest(service, { enabled: e.target.checked })}
-                  />
-                  Enabled
-                </label>
-              </div>
-
-              <div className="mb-3 rounded-md border border-danger/40 bg-danger/10 p-3 text-sm">
-                <label className="flex items-center gap-2">
-                  <input
-                    type="checkbox"
-                    checked={dest.destructive}
-                    onChange={(e) => updateDest(service, { destructive: e.target.checked })}
-                  />
-                  Destructive import — also remove titles here that aren&apos;t in the source list
-                </label>
-              </div>
-
-              <div className="grid gap-2 sm:grid-cols-2">
-                {TOGGLE_FIELDS.map((f) => (
-                  <label key={f.key} className="flex items-center gap-2 text-sm">
-                    <input
-                      type="checkbox"
-                      checked={Boolean(dest[f.key])}
-                      onChange={(e) => updateDest(service, { [f.key]: e.target.checked } as Partial<Destination>)}
-                    />
-                    {f.label}
-                  </label>
+              <CheckboxGroup
+                label={t("destination.fieldsTitle")}
+                value={FIELD_KEYS.filter((key) => dest[key])}
+                onValueChange={(selected) => setFields(service, selected)}
+                classNames={{ wrapper: "grid grid-cols-1 gap-2 sm:grid-cols-2", label: "mb-2 text-sm font-medium text-foreground" }}
+              >
+                {FIELD_KEYS.map((key) => (
+                  <Checkbox
+                    key={key}
+                    value={key}
+                    classNames={{
+                      base: "m-0 max-w-full rounded-medium border border-divider px-3 py-2 transition-colors data-[selected=true]:border-primary/60",
+                      label: "text-sm",
+                    }}
+                  >
+                    {t(`destination.fields.${key}`)}
+                  </Checkbox>
                 ))}
-              </div>
+              </CheckboxGroup>
 
               {dest.importRatings && (
-                <label className="mt-3 flex items-center gap-2 text-sm">
-                  Rating conversion rounding
-                  <select
-                    value={dest.ratingRoundMode}
-                    onChange={(e) => updateDest(service, { ratingRoundMode: e.target.value as Destination["ratingRoundMode"] })}
-                    className="rounded-md px-2 py-1"
-                  >
-                    <option value="NEAREST">Nearest</option>
-                    <option value="UP">Round up</option>
-                    <option value="DOWN">Round down</option>
-                  </select>
-                </label>
+                <Select
+                  label={t("destination.ratingRounding")}
+                  labelPlacement="outside"
+                  variant="bordered"
+                  disallowEmptySelection
+                  selectedKeys={[dest.ratingRoundMode]}
+                  onSelectionChange={(keys) => {
+                    const value = Array.from(keys)[0];
+                    if (value) updateDest(service, { ratingRoundMode: value as RatingRoundMode });
+                  }}
+                  startContent={<Star size={16} strokeWidth={1.75} className="text-default-500" aria-hidden="true" />}
+                >
+                  {RATING_ROUND_MODES.map((mode) => (
+                    <SelectItem key={mode}>{t(`destination.ratingModes.${mode}`)}</SelectItem>
+                  ))}
+                </Select>
               )}
-            </section>
-          );
-        })}
+            </CardBody>
+          </Card>
+        );
+      })}
 
-      <div className="flex items-center gap-3">
-        <button
-          onClick={save}
-          disabled={saving || !sourceService}
-          className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50"
-        >
-          {saving ? "Saving…" : "Save changes"}
-        </button>
-        {message && <span className="text-sm text-default-500">{message}</span>}
+      <div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-20 sm:bottom-0">
+        <div className="flex items-center justify-between gap-3 rounded-large border border-divider bg-background/90 p-3 shadow-lg backdrop-blur">
+          <span
+            className={`flex min-w-0 items-center gap-2 text-sm ${dirty ? "text-warning" : "text-default-500"}`}
+            role="status"
+          >
+            {dirty ? (
+              <CircleDot size={16} strokeWidth={1.75} className="shrink-0" aria-hidden="true" />
+            ) : (
+              <CircleCheck size={16} strokeWidth={1.75} className="shrink-0" aria-hidden="true" />
+            )}
+            <span className="truncate">{dirty ? t("unsaved") : t("allSaved")}</span>
+          </span>
+          <Button
+            color="primary"
+            className="shrink-0"
+            isLoading={saving}
+            isDisabled={saving || !sourceService}
+            startContent={!saving && <Save size={16} strokeWidth={1.75} aria-hidden="true" />}
+            onPress={save}
+          >
+            {saving ? t("saving") : t("save")}
+          </Button>
+        </div>
       </div>
     </div>
   );
