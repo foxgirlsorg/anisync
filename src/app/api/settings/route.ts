@@ -4,6 +4,7 @@ import { requireAdmin } from "@/lib/auth";
 import { getSettings, setSettings } from "@/lib/settings";
 import { SETTINGS_KEYS } from "@/lib/constants";
 import { handleApiError } from "@/lib/apiError";
+import { locales } from "@/i18n/config";
 
 const KEYS = Object.values(SETTINGS_KEYS);
 
@@ -39,16 +40,20 @@ const schema = z.object({
   shikimori_client_id: z.string().optional(),
   shikimori_client_secret: z.string().optional(),
   shikimori_app_name: z.string().optional(),
+  default_locale: z.enum(locales).optional(),
+  auto_detect_locale: z.boolean().optional(),
 });
 
 export async function PUT(req: NextRequest) {
   try {
     await requireAdmin();
-    const body = schema.parse(await req.json());
+    const { default_locale, auto_detect_locale, ...body } = schema.parse(await req.json());
     const values = Object.fromEntries(Object.entries(body).filter(([, v]) => v !== undefined && v !== "")) as Record<
       string,
       string
     >;
+    if (default_locale !== undefined) values[SETTINGS_KEYS.DEFAULT_LOCALE] = default_locale;
+    if (auto_detect_locale !== undefined) values[SETTINGS_KEYS.AUTO_DETECT_LOCALE] = String(auto_detect_locale);
     if (Object.keys(values).length > 0) await setSettings(values);
     return NextResponse.json({ ok: true });
   } catch (err) {

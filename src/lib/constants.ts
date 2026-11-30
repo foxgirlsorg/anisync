@@ -21,6 +21,8 @@ export const SETTINGS_KEYS = {
   SHIKIMORI_CLIENT_ID: "shikimori_client_id",
   SHIKIMORI_CLIENT_SECRET: "shikimori_client_secret",
   SHIKIMORI_APP_NAME: "shikimori_app_name",
+  DEFAULT_LOCALE: "default_locale",
+  AUTO_DETECT_LOCALE: "auto_detect_locale",
 } as const;
 
 export const SESSION_COOKIE = "anisync_session";
