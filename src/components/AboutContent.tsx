@@ -1,8 +1,9 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { Card, CardBody, Chip, Link } from "@heroui/react";
-import { Bug, Building2, ExternalLink, FolderGit2, Globe, Hash, Layers, Plug, RefreshCw, Scale } from "lucide-react";
+import { Bug, ExternalLink, FolderGit2, Globe, Hash, Layers, Plug, RefreshCw, Scale } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { SYNC_SERVICES, SERVICE_LABELS, SyncServiceId } from "@/lib/constants";
 import { ProviderIcon } from "@/components/ProviderIcon";
@@ -16,20 +17,23 @@ const SERVICE_SITES: Record<SyncServiceId, string> = {
   ANILIBERTY: "https://aniliberty.top",
 };
 
+const SITE_URL = "https://foxgirls.org";
+
 const STEPS: { key: "connect" | "pick" | "sync"; icon: LucideIcon }[] = [
   { key: "connect", icon: Plug },
   { key: "pick", icon: Layers },
   { key: "sync", icon: RefreshCw },
 ];
 
-const PROJECT_LINKS: { key: "repo" | "org" | "issues" | "license"; href: string; icon: LucideIcon }[] = [
+const PROJECT_LINKS: { key: "repo" | "issues" | "license" | "website"; href: string; icon: LucideIcon }[] = [
   { key: "repo", href: "https://github.com/foxgirlsorg/anisync", icon: FolderGit2 },
-  { key: "org", href: "https://github.com/foxgirlsorg", icon: Building2 },
   { key: "issues", href: "https://github.com/foxgirlsorg/anisync/issues", icon: Bug },
   { key: "license", href: "https://github.com/foxgirlsorg/anisync/blob/main/LICENSE", icon: Scale },
+  { key: "website", href: SITE_URL, icon: Globe },
 ];
 
 const cardClass = "border border-divider bg-content1 shadow-none";
+const tileClass = "flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-default-100 text-default-700";
 
 export default function AboutContent({ version }: Props) {
   const t = useTranslations("about");
@@ -40,7 +44,7 @@ export default function AboutContent({ version }: Props) {
     rel: "noopener noreferrer",
   } as const;
 
-  const linkRow = (key: string, href: string, label: string, Icon: LucideIcon) => (
+  const linkRow = (key: string, href: string, label: string, icon: ReactNode) => (
     <li key={key}>
       <Link
         {...externalProps}
@@ -49,8 +53,8 @@ export default function AboutContent({ version }: Props) {
         underline="none"
         className="group flex min-h-14 items-center gap-3 rounded-medium px-4 py-3 transition-colors hover:bg-default-100 focus-visible:ring-2 focus-visible:ring-primary"
       >
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-default-100 text-default-600 transition-transform group-hover:scale-105">
-          <Icon size={18} strokeWidth={1.75} aria-hidden="true" />
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-default-100 text-default-700 transition-transform group-hover:scale-105">
+          {icon}
         </span>
         <span className="flex-1 truncate font-medium">{label}</span>
         <ExternalLink size={16} strokeWidth={1.75} className="shrink-0 text-default-400" aria-hidden="true" />
@@ -60,13 +64,26 @@ export default function AboutContent({ version }: Props) {
   );
 
   return (
-    <div className="flex flex-col gap-10">
-      <header className="flex flex-col gap-4">
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{t("title")}</h1>
-        <p className="max-w-2xl text-base leading-relaxed text-default-500">{t("intro")}</p>
-        <p className="flex max-w-2xl items-start gap-2 text-sm text-default-500">
-          <Hash size={16} strokeWidth={1.75} className="mt-0.5 shrink-0 text-primary" aria-hidden="true" />
-          <span>{t("keyNote")}</span>
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-10">
+      <header className="flex flex-col gap-5">
+        <div className="flex flex-wrap items-center gap-3">
+          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{t("title")}</h1>
+          <Chip size="sm" variant="flat" className="font-medium">
+            {t("versionChip", { version })}
+          </Chip>
+        </div>
+        <p className="text-base leading-relaxed text-default-500">{t("intro")}</p>
+        <div className="flex items-start gap-3 rounded-large border border-divider bg-content1 p-4">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-default-100 text-default-600">
+            <Hash size={18} strokeWidth={1.75} aria-hidden="true" />
+          </span>
+          <p className="text-sm leading-relaxed text-default-500">{t("keyNote")}</p>
+        </div>
+        <p className="text-sm text-default-400">
+          <Link {...externalProps} href={SITE_URL} color="foreground" size="sm" underline="hover">
+            {t("madeBy")}
+          </Link>
+          <span className="sr-only">{`, ${t("newTab")}`}</span>
         </p>
       </header>
 
@@ -80,7 +97,7 @@ export default function AboutContent({ version }: Props) {
               <Card className={`${cardClass} h-full transition-transform duration-200 hover:-translate-y-0.5`}>
                 <CardBody className="flex flex-col gap-4 px-5 py-5">
                   <div className="flex items-center justify-between">
-                    <span className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/15 text-primary">
+                    <span className={tileClass}>
                       <Icon size={20} strokeWidth={1.75} aria-hidden="true" />
                     </span>
                     <span className="text-sm font-medium text-default-400" aria-hidden="true">
@@ -102,15 +119,12 @@ export default function AboutContent({ version }: Props) {
         <h2 id="services-heading" className="text-sm font-medium text-default-500">
           {t("servicesTitle")}
         </h2>
-        <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           {SYNC_SERVICES.map((service) => (
             <li key={service}>
               <Card className={`${cardClass} transition-transform duration-200 hover:-translate-y-0.5`}>
                 <CardBody className="flex flex-row items-center gap-3 px-5 py-4">
-                  <span
-                    aria-hidden="true"
-                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-default-100 text-foreground"
-                  >
+                  <span aria-hidden="true" className={tileClass}>
                     <ProviderIcon service={service} size={22} />
                   </span>
                   <span className="font-medium">{SERVICE_LABELS[service]}</span>
@@ -135,7 +149,9 @@ export default function AboutContent({ version }: Props) {
                 {t("linksProject")}
               </h3>
               <ul>
-                {PROJECT_LINKS.map(({ key, href, icon }) => linkRow(key, href, t(`links.${key}`), icon))}
+                {PROJECT_LINKS.map(({ key, href, icon: Icon }) =>
+                  linkRow(key, href, t(`links.${key}`), <Icon size={18} strokeWidth={1.75} aria-hidden="true" />),
+                )}
               </ul>
             </div>
             <div className="border-t border-divider pt-2">
@@ -144,18 +160,18 @@ export default function AboutContent({ version }: Props) {
               </h3>
               <ul>
                 {SYNC_SERVICES.map((service) =>
-                  linkRow(service, SERVICE_SITES[service], SERVICE_LABELS[service], Globe),
+                  linkRow(
+                    service,
+                    SERVICE_SITES[service],
+                    SERVICE_LABELS[service],
+                    <ProviderIcon service={service} size={18} />,
+                  ),
                 )}
               </ul>
             </div>
           </CardBody>
         </Card>
       </section>
-
-      <footer className="flex flex-col gap-1 border-t border-divider pt-6 text-sm text-default-500 sm:flex-row sm:items-center sm:justify-between">
-        <span>{t("version", { version })}</span>
-        <span>{t("footer")}</span>
-      </footer>
     </div>
   );
 }
