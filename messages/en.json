@@ -175,5 +175,118 @@
       "body": "Run a sync from the dashboard and its results will appear here.",
       "cta": "Go to dashboard"
     }
+  },
+  "admin": {
+    "title": "Admin",
+    "subtitle": "Users, sync activity and integration setup at a glance.",
+    "kpi": {
+      "label": "Key metrics",
+      "users": "Users",
+      "usersHint": "+{week} in 7 days · +{month} in 30 days",
+      "autoSync": "Auto-sync on",
+      "autoSyncHint": "of {total} users",
+      "runs": "Runs, last 24 h",
+      "runsHint": "{total} in total",
+      "success": "Success rate",
+      "successHint": "{count, plural, =0 {No finished runs yet} one {# finished run} other {# finished runs}}"
+    },
+    "charts": {
+      "signups": "Signups",
+      "runs": "Sync runs",
+      "period": "Last 30 days",
+      "signupsLabel": "Signups per day, last 30 days",
+      "runsLabel": "Sync runs per day, last 30 days",
+      "summary": "Total {total}. Peak {peak} on {date}.",
+      "empty": "No activity in the last 30 days."
+    },
+    "services": {
+      "title": "Services",
+      "connections": "{count, plural, one {# connection} other {# connections}}",
+      "sources": "{count, plural, one {# source account} other {# source accounts}}"
+    },
+    "entries": {
+      "title": "Entries written",
+      "subtitle": "Totals across all sync runs.",
+      "created": "Created",
+      "updated": "Updated",
+      "unchanged": "Unchanged",
+      "skipped": "Skipped"
+    },
+    "connections": {
+      "title": "Connections",
+      "subtitle": "Users by number of connected services",
+      "bucket": {
+        "zero": "No services",
+        "one": "One service",
+        "two": "Two services",
+        "many": "Three or more"
+      },
+      "users": "{count, plural, one {# user} other {# users}}",
+      "tokensExpired": "{count, plural, one {# token expired} other {# tokens expired}}",
+      "tokensSoon": "{count, plural, one {# token expires within 7 days} other {# tokens expire within 7 days}}"
+    },
+    "topSkip": {
+      "title": "Top skip reasons",
+      "sample": "Based on the last {count} results with skipped entries",
+      "empty": "No skipped entries recorded.",
+      "count": "{count, plural, one {# entry} other {# entries}}"
+    },
+    "failures": {
+      "title": "Recent failures",
+      "summary": "{count, plural, one {# failed run} other {# failed runs}}",
+      "empty": "No failed runs. Nothing to fix here.",
+      "noMessage": "No error message recorded."
+    },
+    "health": {
+      "title": "Health",
+      "lastRun": "Last run",
+      "lastAutoRun": "Last auto-sync run",
+      "never": "Never",
+      "noData": "No data yet",
+      "avgDuration": "Average duration",
+      "avgDurationValue": "{seconds} s",
+      "dbSize": "Database size",
+      "dbSizeValue": "{megabytes} MB"
+    },
+    "trigger": {
+      "manual": "Manual",
+      "scheduled": "Scheduled"
+    },
+    "language": {
+      "title": "Language",
+      "description": "Default language for visitors and whether to follow the browser language.",
+      "defaultLabel": "Default language",
+      "defaultHelp": "Used when a visitor has not picked a language.",
+      "detectLabel": "Detect language from browser",
+      "detectHelp": "Use the language set in the visitor's browser.",
+      "saved": "Language settings saved",
+      "saveFailed": "Couldn't save language settings",
+      "loadFailed": "Couldn't load language settings"
+    },
+    "integrations": {
+      "title": "Integrations",
+      "description": "API credentials for each service. Users can only connect accounts for services configured here.",
+      "configured": "Configured",
+      "notConfigured": "Not configured",
+      "clientId": "Client ID",
+      "clientSecret": "Client secret",
+      "secretKept": "•••••••• (unchanged)",
+      "secretKeepHelp": "Leave empty to keep the stored secret.",
+      "redirectUri": "Redirect URI",
+      "redirectHint": "Register this exact URL as the redirect URI in the provider app.",
+      "appName": "App name",
+      "appNameHelp": "Sent as User-Agent, required by Shikimori.",
+      "save": "Save",
+      "saving": "Saving…",
+      "saved": "Settings saved",
+      "saveFailed": "Couldn't save settings",
+      "loadFailed": "Couldn't load integration settings.",
+      "secretsNote": "Secrets are never shown again after saving.",
+      "help": {
+        "mal": "Create an app at myanimelist.net/apiconfig and register the redirect URI below.",
+        "anilist": "Create an app at anilist.co/settings/developer and register the redirect URI below.",
+        "shikimori": "Create an app at shikimori.one/oauth/applications and register the redirect URI below."
+      }
+    }
   }
 }
