@@ -33,3 +33,22 @@ export function matchAcceptLanguage(header: string | null | undefined): Locale |
   }
   return null;
 }
+
+/**
+ * Fallback chain once the explicit cookie is absent or invalid:
+ * saved user locale → Accept-Language (only when auto-detect is on) → admin default.
+ * A stored value that is no longer a supported locale is ignored.
+ */
+export function pickFallbackLocale(input: {
+  userLocale: unknown;
+  acceptLanguage: string | null | undefined;
+  autoDetect: boolean;
+  defaultLocale: Locale;
+}): Locale {
+  if (isLocale(input.userLocale)) return input.userLocale;
+  if (input.autoDetect) {
+    const detected = matchAcceptLanguage(input.acceptLanguage);
+    if (detected) return detected;
+  }
+  return input.defaultLocale;
+}

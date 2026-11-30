@@ -67,6 +67,14 @@ export async function getCurrentUser() {
   return prisma.user.findUnique({ where: { id: userId } });
 }
 
+/** The signed-in user's saved locale, or null. Does no database work without a valid session. */
+export async function getCurrentUserLocale(): Promise<string | null> {
+  const userId = await readUserIdFromCookie();
+  if (!userId) return null;
+  const user = await prisma.user.findUnique({ where: { id: userId }, select: { locale: true } });
+  return user?.locale ?? null;
+}
+
 export async function requireUser() {
   const user = await getCurrentUser();
   if (!user) throw new AuthError("Not authenticated");
