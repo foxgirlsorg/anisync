@@ -39,9 +39,9 @@ import {
   ShieldOff,
   Trash,
   TriangleAlert,
-  Users,
 } from "lucide-react";
-import { SERVICE_INITIALS, SERVICE_LABELS } from "@/lib/constants";
+import { SERVICE_LABELS, type ServiceId } from "@/lib/constants";
+import { ProviderIcon } from "@/components/ProviderIcon";
 import { emailSchema } from "@/lib/accountValidation";
 import type { AdminUserRow, AdminUsersResult } from "@/lib/adminUsers";
 
@@ -53,9 +53,6 @@ const ICON = { size: 14, strokeWidth: 1.75, "aria-hidden": true } as const;
 /** Service names and initials; unknown ids (from a newer server) fall back to the raw id. */
 function serviceName(service: string): string {
   return service in SERVICE_LABELS ? SERVICE_LABELS[service as keyof typeof SERVICE_LABELS] : service;
-}
-function serviceInitial(service: string): string {
-  return service in SERVICE_INITIALS ? SERVICE_INITIALS[service as keyof typeof SERVICE_INITIALS] : service.charAt(0);
 }
 
 type LoadState = { status: "loading" } | { status: "error" } | { status: "ready"; data: AdminUsersResult };
@@ -352,9 +349,9 @@ export default function AdminUsers() {
             role="img"
             title={c.externalUsername ? `${serviceName(c.service)}: ${c.externalUsername}` : serviceName(c.service)}
             aria-label={c.externalUsername ? `${serviceName(c.service)}: ${c.externalUsername}` : serviceName(c.service)}
-            className="flex h-6 w-6 items-center justify-center rounded-md bg-default-100 text-xs font-semibold"
+            className="flex h-7 w-7 items-center justify-center rounded-md bg-default-100 text-foreground"
           >
-            {serviceInitial(c.service)}
+            <ProviderIcon service={c.service as ServiceId} size={15} />
           </span>
         ))}
       </div>
@@ -397,15 +394,12 @@ export default function AdminUsers() {
   const emptyText = query ? t("emptySearch", { query }) : t("empty");
 
   return (
-    <section aria-labelledby="admin-users-heading" className="flex flex-col gap-3">
+    <section aria-labelledby="admin-users-heading" className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-col gap-1">
-          <h2 id="admin-users-heading" className="flex items-center gap-2 font-medium">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/15 text-primary">
-              <Users size={16} strokeWidth={1.75} aria-hidden="true" />
-            </span>
+          <h1 id="admin-users-heading" className="text-xl font-semibold tracking-tight">
             {t("title")}
-          </h2>
+          </h1>
           <p className="text-sm text-default-500">{t("subtitle")}</p>
         </div>
         {data && <Chip size="sm" variant="flat" className="tabular-nums">{t("total", { count: total })}</Chip>}
@@ -447,10 +441,9 @@ export default function AdminUsers() {
             <>
               {/* Table from sm up */}
               <div className="hidden sm:block">
-                <Table aria-label={t("title")} removeWrapper>
+                <Table aria-label={t("title")} removeWrapper classNames={{ th: "whitespace-nowrap", td: "py-3 align-middle" }}>
                   <TableHeader>
                     <TableColumn>{t("columns.user")}</TableColumn>
-                    <TableColumn>{t("columns.method")}</TableColumn>
                     <TableColumn>{t("columns.services")}</TableColumn>
                     <TableColumn>{t("columns.joined")}</TableColumn>
                     <TableColumn>{t("columns.sync")}</TableColumn>
@@ -470,14 +463,14 @@ export default function AdminUsers() {
                                 </Chip>
                               )}
                             </span>
-                            {user.email ? (
+                            {user.email && user.email !== nameOf(user) ? (
                               <span className="break-all text-xs text-default-500">{user.email}</span>
-                            ) : (
+                            ) : !user.email ? (
                               <span className="text-xs text-default-500">{t("noEmail")}</span>
-                            )}
+                            ) : null}
+                            <span className="text-xs text-default-500">{t(`method.${user.registrationMethod}`)}</span>
                           </div>
                         </TableCell>
-                        <TableCell>{methodChip(user)}</TableCell>
                         <TableCell>{servicesView(user)}</TableCell>
                         <TableCell>{joinedView(user)}</TableCell>
                         <TableCell>{syncView(user)}</TableCell>

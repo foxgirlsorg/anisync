@@ -2,8 +2,9 @@
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { useTranslations } from "next-intl";
-import { addToast, Button, Card, CardBody, CardFooter, CardHeader, Chip, Input, Skeleton, Snippet, Switch, Tab, Tabs } from "@heroui/react";
-import { CircleCheck, CircleDashed, KeyRound, Link2, Save, ShieldCheck } from "lucide-react";
+import { addToast, Button, Card, CardBody, CardHeader, Chip, Input, Skeleton, Snippet, Switch } from "@heroui/react";
+import { CircleCheck, CircleDashed, Link2, Save, ShieldCheck } from "lucide-react";
+import { ProviderIcon } from "@/components/ProviderIcon";
 import { SERVICE_LABELS, SERVICES, ServiceId } from "@/lib/constants";
 
 // AniLiberty has no client credentials here; it connects through a one-time device code.
@@ -94,7 +95,6 @@ export default function IntegrationsForm() {
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [tab, setTab] = useState<ServiceId>("MAL");
   // Empty on the server, the real origin on the client (no effect needed).
   const origin = useSyncExternalStore(subscribeNoop, () => window.location.origin, () => "");
 
@@ -159,124 +159,84 @@ export default function IntegrationsForm() {
   }
 
   return (
-    <section aria-labelledby="integrations-heading">
-      <Card className="border border-divider bg-content1 shadow-none">
-        <CardHeader className="flex flex-col items-start gap-1 px-5 pt-5">
-          <h2 id="integrations-heading" className="flex items-center gap-2 font-medium">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/15 text-primary">
-              <KeyRound size={16} strokeWidth={1.75} aria-hidden="true" />
-            </span>
-            {t("title")}
-          </h2>
-          <p className="text-sm text-default-500">{t("description")}</p>
-        </CardHeader>
-
-        <CardBody className="gap-5 px-5 pb-5 pt-4">
-          {loading ? (
-            <div className="flex flex-col gap-4" aria-hidden="true">
-              <Skeleton className="h-9 w-full max-w-md rounded-medium" />
-              <Skeleton className="h-16 w-full rounded-medium" />
-              <Skeleton className="h-10 w-full rounded-medium" />
-              <Skeleton className="h-10 w-full rounded-medium" />
-            </div>
-          ) : loadFailed ? (
-            <p className="text-sm text-danger">{t("loadFailed")}</p>
-          ) : (
-            <Tabs
-              aria-label={t("title")}
-              selectedKey={tab}
-              onSelectionChange={(key) => setTab(key as ServiceId)}
-              variant="underlined"
-              color="primary"
-              classNames={{
-                tabList: "w-full gap-4 border-b border-divider p-0 overflow-x-auto flex-nowrap",
-                tab: "h-11 px-1 w-auto shrink-0",
-                cursor: "w-full bg-primary",
-                tabContent: "text-sm group-data-[selected=true]:text-primary",
-              }}
-            >
-              {SERVICES.map((service) => {
-                const isAniliberty = service === "ANILIBERTY";
-                const isLogto = service === "LOGTO";
-                const isOn = isAniliberty
-                  ? anilibertyEnabled
-                  : isLogto
-                    ? logto.logto_enabled && Boolean(configured.logto)
-                    : Boolean(configured[CONFIGURED_KEY[service as OAuthServiceId]]);
-                const status = isAniliberty
-                  ? isOn
-                    ? t("aniliberty.enabled")
-                    : t("aniliberty.disabled")
-                  : isOn
-                    ? t("configured")
-                    : t("notConfigured");
-                return (
-                  <Tab
-                    key={service}
-                    title={
-                      <span className="flex items-center gap-2 whitespace-nowrap">
-                        {SERVICE_LABELS[service]}
-                        <span
-                          role="img"
-                          aria-label={status}
-                          title={status}
-                          className={`h-2 w-2 shrink-0 rounded-full sm:hidden ${isOn ? "bg-success" : "bg-default-400"}`}
-                        />
-                        <Chip
-                          size="sm"
-                          variant="flat"
-                          className="hidden sm:inline-flex"
-                          color={isOn ? "success" : "default"}
-                          startContent={
-                            isOn ? (
-                              <CircleCheck size={12} strokeWidth={1.75} aria-hidden="true" />
-                            ) : (
-                              <CircleDashed size={12} strokeWidth={1.75} aria-hidden="true" />
-                            )
-                          }
-                        >
-                          {status}
-                        </Chip>
-                      </span>
+    <section aria-label={t("title")} className="flex flex-col gap-4">
+      {loading ? (
+        <div className="flex flex-col gap-4" aria-hidden="true">
+          <Skeleton className="h-64 w-full rounded-large" />
+          <Skeleton className="h-64 w-full rounded-large" />
+        </div>
+      ) : loadFailed ? (
+        <p className="text-sm text-danger">{t("loadFailed")}</p>
+      ) : (
+        <>
+          {SERVICES.map((service) => {
+            const isAniliberty = service === "ANILIBERTY";
+            const isLogto = service === "LOGTO";
+            const isOn = isAniliberty
+              ? anilibertyEnabled
+              : isLogto
+                ? logto.logto_enabled && Boolean(configured.logto)
+                : Boolean(configured[CONFIGURED_KEY[service as OAuthServiceId]]);
+            const status = isAniliberty
+              ? isOn
+                ? t("aniliberty.enabled")
+                : t("aniliberty.disabled")
+              : isOn
+                ? t("configured")
+                : t("notConfigured");
+            return (
+              <Card key={service} className="border border-divider bg-content1 shadow-none">
+                <CardHeader className="flex items-center justify-between gap-3 px-5 pt-5">
+                  <h2 className="flex items-center gap-3 font-medium">
+                    <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-default-100 text-foreground">
+                      <ProviderIcon service={service} size={22} />
+                    </span>
+                    {SERVICE_LABELS[service]}
+                  </h2>
+                  <Chip
+                    size="sm"
+                    variant="flat"
+                    color={isOn ? "success" : "default"}
+                    startContent={
+                      isOn ? (
+                        <CircleCheck size={12} strokeWidth={1.75} aria-hidden="true" />
+                      ) : (
+                        <CircleDashed size={12} strokeWidth={1.75} aria-hidden="true" />
+                      )
                     }
                   >
-                    {service === "ANILIBERTY" ? (
-                      <AnilibertyPanel
-                        enabled={anilibertyEnabled}
-                        apiBase={values.aniliberty_api_base}
-                        onEnabledChange={setAnilibertyEnabled}
-                        onChange={set}
-                      />
-                    ) : service === "LOGTO" ? (
-                      <LogtoPanel
-                        flags={logto}
-                        onFlagChange={(key, value) => setLogto((f) => ({ ...f, [key]: value }))}
-                        endpoint={values.logto_endpoint}
-                        appId={values.logto_app_id}
-                        secret={logtoSecret}
-                        secretSet={logtoSecretSet}
-                        redirectUri={logtoRedirectUri}
-                        onChange={set}
-                        onSecretChange={setLogtoSecret}
-                      />
-                    ) : (
-                      <ProviderPanel
-                        service={service}
-                        values={values}
-                        isConfigured={isOn}
-                        origin={origin}
-                        onChange={set}
-                      />
-                    )}
-                  </Tab>
-                );
-              })}
-            </Tabs>
-          )}
-        </CardBody>
+                    {status}
+                  </Chip>
+                </CardHeader>
+                <CardBody className="px-5 pb-5 pt-2">
+                  {service === "ANILIBERTY" ? (
+                    <AnilibertyPanel
+                      enabled={anilibertyEnabled}
+                      apiBase={values.aniliberty_api_base}
+                      onEnabledChange={setAnilibertyEnabled}
+                      onChange={set}
+                    />
+                  ) : service === "LOGTO" ? (
+                    <LogtoPanel
+                      flags={logto}
+                      onFlagChange={(key, value) => setLogto((f) => ({ ...f, [key]: value }))}
+                      endpoint={values.logto_endpoint}
+                      appId={values.logto_app_id}
+                      secret={logtoSecret}
+                      secretSet={logtoSecretSet}
+                      redirectUri={logtoRedirectUri}
+                      onChange={set}
+                      onSecretChange={setLogtoSecret}
+                    />
+                  ) : (
+                    <ProviderPanel service={service} values={values} isConfigured={isOn} origin={origin} onChange={set} />
+                  )}
+                </CardBody>
+              </Card>
+            );
+          })}
 
-        {!loading && !loadFailed && (
-          <CardFooter className="flex flex-col gap-3 px-5 pb-5 pt-0 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-3 rounded-large border border-divider bg-content1 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
             <p className="flex items-center gap-2 text-xs text-default-500">
               <ShieldCheck size={14} strokeWidth={1.75} aria-hidden="true" />
               {t("secretsNote")}
@@ -292,9 +252,9 @@ export default function IntegrationsForm() {
             >
               {saving ? t("saving") : t("save")}
             </Button>
-          </CardFooter>
-        )}
-      </Card>
+          </div>
+        </>
+      )}
     </section>
   );
 }

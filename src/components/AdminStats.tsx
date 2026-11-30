@@ -23,7 +23,8 @@ import {
   UserPlus,
   Users,
 } from "lucide-react";
-import { SERVICE_INITIALS, SERVICE_LABELS, SYNC_SERVICES } from "@/lib/constants";
+import { SERVICE_LABELS, SYNC_SERVICES } from "@/lib/constants";
+import { ProviderIcon } from "@/components/ProviderIcon";
 import type { AdminStats as AdminStatsData, DayCount, SignupPeriod, WeekCount } from "@/lib/adminStats";
 
 const ENTRY_KEYS = [
@@ -214,7 +215,7 @@ export default function AdminStats({ stats }: { stats: AdminStatsData }) {
                   ) : (
                     <div className="flex flex-wrap gap-2">
                       {SYNC_SERVICES.filter((s) => (reg.providerServices[s] ?? 0) > 0).map((s) => (
-                        <Chip key={s} size="sm" variant="flat" startContent={<span aria-hidden="true" className="text-xs font-semibold">{SERVICE_INITIALS[s]}</span>}>
+                        <Chip key={s} size="sm" variant="flat" startContent={<ProviderIcon service={s} size={13} />}>
                           {SERVICE_LABELS[s]} <span className="tabular-nums">{reg.providerServices[s]}</span>
                         </Chip>
                       ))}
@@ -267,13 +268,13 @@ export default function AdminStats({ stats }: { stats: AdminStatsData }) {
             const connCount = connections.perService[service] ?? 0;
             const sourceCount = sources.perService[service] ?? 0;
             return (
-              <Card key={service} className="border border-divider bg-content1 shadow-none">
+              <Card key={service} className="h-full border border-divider bg-content1 shadow-none">
                 <CardHeader className="flex items-center gap-3 px-5 pt-5">
                   <span
                     aria-hidden="true"
-                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-default-100 text-base font-semibold text-foreground"
+                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-default-100 text-foreground"
                   >
-                    {SERVICE_INITIALS[service]}
+                    <ProviderIcon service={service} size={22} />
                   </span>
                   <span className="font-medium">{name}</span>
                 </CardHeader>
@@ -289,14 +290,14 @@ export default function AdminStats({ stats }: { stats: AdminStatsData }) {
                   <p className="text-xs font-medium uppercase tracking-wide text-default-500">
                     {t("entries.title")}
                   </p>
-                  <dl className="grid grid-cols-2 gap-2">
+                  <dl className="flex flex-col divide-y divide-divider rounded-medium bg-default-100 px-3">
                     {ENTRY_KEYS.map(({ key, icon: Icon }) => (
-                      <div key={key} className="flex flex-col gap-1 rounded-medium bg-default-100 p-3">
-                        <dt className="flex items-center gap-1.5 text-xs text-default-500">
+                      <div key={key} className="flex h-10 items-center justify-between gap-3">
+                        <dt className="flex items-center gap-2 text-sm text-default-500">
                           <Icon {...ICON} size={14} />
                           {t(`entries.${key}`)}
                         </dt>
-                        <dd className="text-lg font-semibold tabular-nums">{dest?.[key] ?? 0}</dd>
+                        <dd className="text-sm font-semibold tabular-nums">{dest?.[key] ?? 0}</dd>
                       </div>
                     ))}
                   </dl>
@@ -579,18 +580,19 @@ function WeeklySignupsChart({
         </div>
         <span className="shrink-0 text-lg font-semibold tabular-nums">{total}</span>
       </CardHeader>
-      <CardBody className="px-5 pb-5 pt-4">
+      <CardBody className="flex flex-col px-5 pb-5 pt-4">
         {total === 0 ? (
-          <p className="flex h-40 items-center justify-center text-sm text-default-500">{emptyText}</p>
+          <p className="flex min-h-40 flex-1 items-center justify-center text-sm text-default-500">{emptyText}</p>
         ) : (
           <>
+            <div className="relative min-h-48 flex-1 border-b border-divider">
             <svg
               role="img"
               aria-label={`${label}. ${summary}`}
               viewBox={`0 0 ${W} ${H}`}
               preserveAspectRatio="none"
               focusable="false"
-              className="h-40 w-full overflow-visible border-b border-divider text-primary"
+              className="absolute inset-0 h-full w-full overflow-visible text-primary"
             >
               {data.map((d, i) => {
                 const height = d.count > 0 ? Math.max((d.count / max) * H, 4) : 0;
@@ -609,6 +611,7 @@ function WeeklySignupsChart({
                 );
               })}
             </svg>
+            </div>
             <ul className="sr-only">
               {data.map((d) => (
                 <li key={d.weekStart}>{`${formatWeek(d.weekStart)}: ${d.count}`}</li>
