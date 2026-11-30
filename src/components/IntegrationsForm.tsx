@@ -131,19 +131,32 @@ export default function IntegrationsForm() {
               onSelectionChange={(key) => setTab(key as ServiceId)}
               variant="underlined"
               color="primary"
-              classNames={{ tabList: "w-full flex-wrap gap-2 sm:gap-4", tabContent: "text-sm" }}
+              classNames={{
+                tabList: "w-full gap-4 border-b border-divider p-0 overflow-x-auto flex-nowrap",
+                tab: "h-11 px-1 w-auto shrink-0",
+                cursor: "w-full bg-primary",
+                tabContent: "text-sm group-data-[selected=true]:text-primary",
+              }}
             >
               {PROVIDERS.map((service) => {
                 const isConfigured = Boolean(configured[CONFIGURED_KEY[service]]);
+                const status = isConfigured ? t("configured") : t("notConfigured");
                 return (
                   <Tab
                     key={service}
                     title={
-                      <span className="flex items-center gap-2">
+                      <span className="flex items-center gap-2 whitespace-nowrap">
                         {SERVICE_LABELS[service]}
+                        <span
+                          role="img"
+                          aria-label={status}
+                          title={status}
+                          className={`h-2 w-2 shrink-0 rounded-full sm:hidden ${isConfigured ? "bg-success" : "bg-default-400"}`}
+                        />
                         <Chip
                           size="sm"
                           variant="flat"
+                          className="hidden sm:inline-flex"
                           color={isConfigured ? "success" : "default"}
                           startContent={
                             isConfigured ? (
@@ -153,7 +166,7 @@ export default function IntegrationsForm() {
                             )
                           }
                         >
-                          {isConfigured ? t("configured") : t("notConfigured")}
+                          {status}
                         </Chip>
                       </span>
                     }
