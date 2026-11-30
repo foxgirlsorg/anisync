@@ -5,6 +5,7 @@ import AdminStats from "@/components/AdminStats";
 import AdminUsers from "@/components/AdminUsers";
 import LocaleSettings from "@/components/LocaleSettings";
 import IntegrationsForm from "@/components/IntegrationsForm";
+import SmtpForm from "@/components/SmtpForm";
 
 export default async function AdminPage() {
   const user = await getCurrentUser();
@@ -19,6 +20,7 @@ export default async function AdminPage() {
       <AdminUsers />
       <LocaleSettings />
       <IntegrationsForm />
+      <SmtpForm />
     </div>
   );
 }
