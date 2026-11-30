@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import DashboardClient from "@/components/DashboardClient";
+import type { SkippedEntry } from "@/components/SkippedList";
 
 export default async function DashboardPage({
   searchParams,
@@ -11,11 +12,34 @@ export default async function DashboardPage({
   const user = await getCurrentUser();
   if (!user) redirect("/login");
 
-  const [connections, config] = await Promise.all([
+  const [connections, config, latest] = await Promise.all([
     prisma.serviceConnection.findMany({ where: { userId: user.id } }),
     prisma.syncConfig.findUnique({ where: { userId: user.id } }),
+    prisma.syncRun.findFirst({
+      where: { userId: user.id },
+      orderBy: { startedAt: "desc" },
+      include: { results: true },
+    }),
   ]);
   const params = await searchParams;
+
+  // Plain, serialisable props for the client (same shape as the history list).
+  const latestRun = latest
+    ? {
+        id: latest.id,
+        status: latest.status,
+        startedAt: latest.startedAt.toISOString(),
+        errorMessage: latest.errorMessage,
+        results: latest.results.map((r) => ({
+          destinationService: r.destinationService,
+          created: r.created,
+          updated: r.updated,
+          unchanged: r.unchanged,
+          skipped: r.skipped,
+          skippedEntries: r.skippedEntries ? (JSON.parse(r.skippedEntries) as SkippedEntry[]) : [],
+        })),
+      }
+    : null;
 
   return (
     <DashboardClient
@@ -24,6 +48,7 @@ export default async function DashboardPage({
       connections={connections.map((c) => ({ service: c.service, externalUsername: c.externalUsername }))}
       sourceService={config?.sourceService ?? null}
       autoSyncEnabled={config?.autoSyncEnabled ?? false}
+      latestRun={latestRun}
       callbackNotice={
         params.connection ? { status: params.connection as "connected" | "error", service: params.service, code: params.code } : null
       }

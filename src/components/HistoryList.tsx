@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { SERVICE_LABELS, ServiceId } from "@/lib/constants";
 import SkippedList, { type SkippedEntry } from "@/components/SkippedList";
+import RunStats from "@/components/RunStats";
 
 export type HistoryResult = {
   id: string;
@@ -124,6 +125,8 @@ export default function HistoryList({ runs }: { runs: HistoryRun[] }) {
               {run.errorMessage && (
                 <Alert color="danger" variant="faded" title={t("errorTitle")} description={run.errorMessage} />
               )}
+
+              {run.results.length > 0 && <RunStats results={run.results} showDestinations={false} />}
 
               {run.results.map((result) => {
                 const service = SERVICE_LABELS[result.destinationService as ServiceId] ?? result.destinationService;

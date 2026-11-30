@@ -3,7 +3,7 @@
 import { useState } from "react";
 import NextLink from "next/link";
 import { useRouter } from "next/navigation";
-import { useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 import {
   addToast,
   Alert,
@@ -24,6 +24,7 @@ import {
 import { Cable, History, Link2, Plug, RefreshCw, Settings, Unplug } from "lucide-react";
 import { SERVICES, SERVICE_INITIALS, SERVICE_LABELS, ServiceId } from "@/lib/constants";
 import AnilibertyConnectModal from "@/components/AnilibertyConnectModal";
+import RunStats, { type RunStatsResult } from "@/components/RunStats";
 import { knownOAuthErrorCode, type KnownOAuthErrorCode } from "@/lib/oauthErrors";
 
 type Props = {
@@ -33,6 +34,13 @@ type Props = {
   sourceService: string | null;
   autoSyncEnabled: boolean;
   callbackNotice: { status: "connected" | "error"; service?: string; code?: string } | null;
+  latestRun: {
+    id: string;
+    status: string;
+    startedAt: string;
+    errorMessage: string | null;
+    results: RunStatsResult[];
+  } | null;
 };
 
 type NoticeCode = KnownOAuthErrorCode;
@@ -44,8 +52,11 @@ export default function DashboardClient({
   sourceService,
   autoSyncEnabled,
   callbackNotice,
+  latestRun,
 }: Props) {
   const t = useTranslations("dashboard");
+  const tRun = useTranslations("runStats");
+  const format = useFormatter();
   const router = useRouter();
   const [disconnecting, setDisconnecting] = useState<ServiceId | null>(null);
   const [syncing, setSyncing] = useState(false);
@@ -292,6 +303,27 @@ export default function DashboardClient({
           </CardFooter>
         </Card>
       </section>
+
+      {latestRun && (
+        <section aria-labelledby="latest-run-heading">
+          <Card className="border border-divider bg-content1 shadow-none">
+            <CardHeader className="flex flex-col items-start gap-1 px-5 pt-5">
+              <h2 id="latest-run-heading" className="font-medium">
+                {tRun("latestTitle")}
+              </h2>
+              <time dateTime={latestRun.startedAt} className="text-xs text-default-500">
+                {format.dateTime(new Date(latestRun.startedAt), { dateStyle: "medium", timeStyle: "short" })}
+              </time>
+            </CardHeader>
+            <CardBody className="gap-4 px-5 pb-5 pt-4">
+              {latestRun.errorMessage && (
+                <Alert color="danger" variant="faded" title={tRun("errorTitle")} description={latestRun.errorMessage} />
+              )}
+              <RunStats results={latestRun.results} />
+            </CardBody>
+          </Card>
+        </section>
+      )}
 
       <AnilibertyConnectModal isOpen={aniliberty.isOpen} onOpenChange={aniliberty.onOpenChange} />
 
