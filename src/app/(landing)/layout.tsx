@@ -427,6 +427,13 @@ const paletteAndPageCss = `
 /* Feature card previews: one fixed height so the cards in a row match and nothing is stretched or cut mid-content. */
 html body #features .panel { --p-h: 410px; height: auto; min-height: var(--p-h); flex: 1 0 auto; }
 html body #features article.card { display: flex; flex-direction: column; }
+/* The panel bleeds past the card's foot, so its visible area ends --c-pad above its box: size the content to
+   the visible part and centre it there. */
+html body #features .panel > .stage, html body #features .panel > .dg { inset: 0 0 calc(var(--c-pad, 28px) + 1px) 0; }
+html body #features .stage { -webkit-mask: none; mask: none; }
+html body #features .stage > * { top: 50%; bottom: auto; translate: 0 -50%; height: auto; }
+html body #features .stage > * > :is([data-ui], .ui) { height: auto; }
+@media (min-width: 1024px) { html body #features article.card > p { min-height: 3lh; } }
 /* Sections take the height of their content (the kit's one-screen-per-section rhythm left cards stretched and sections of unequal height). */
 html body main > section.section:not(.hero, .section--hero), html body footer.closing {
   height: auto; min-height: 0; display: block;
