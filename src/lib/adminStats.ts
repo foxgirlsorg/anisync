@@ -1,7 +1,10 @@
+import { Prisma } from "@/generated/prisma";
 import { prisma } from "@/lib/db";
 import { SYNC_SERVICES, SyncServiceId } from "@/lib/constants";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+/** The admin dashboard is a read-only overview, so a minute of staleness is acceptable. */
+const STATS_CACHE_TTL_MS = 60 * 1000;
 const SERIES_DAYS = 30;
 const SKIP_SAMPLE_RUNS = 200;
 const TOP_SKIP_REASONS = 8;
@@ -247,7 +250,59 @@ async function readSqliteSize(): Promise<number | null> {
   }
 }
 
+let statsCache: { value: AdminStats; expiresAt: number } | null = null;
+let statsInFlight: Promise<AdminStats> | null = null;
+
+/**
+ * Admin stats, cached in memory for STATS_CACHE_TTL_MS. Concurrent callers share one in-flight
+ * computation. The cache is per process and is invalidated by TTL only.
+ */
 export async function getAdminStats(): Promise<AdminStats> {
+  if (statsCache && statsCache.expiresAt > Date.now()) return statsCache.value;
+  if (!statsInFlight) {
+    statsInFlight = computeAdminStats()
+      .then((value) => {
+        statsCache = { value, expiresAt: Date.now() + STATS_CACHE_TTL_MS };
+        return value;
+      })
+      .finally(() => {
+        statsInFlight = null;
+      });
+  }
+  return statsInFlight;
+}
+
+/**
+ * How many users have exactly 1, exactly 2, or 3+ connected sync services, plus how many have at
+ * least one. Done as one aggregate in the database: Prisma's count API cannot express "exactly N
+ * related rows", and grouping per user shipped one row per connected user to the app.
+ */
+async function countUsersByConnectionCount(): Promise<{ one: number; two: number; threePlus: number; connected: number }> {
+  const rows = await prisma.$queryRaw<{ one: unknown; two: unknown; three_plus: unknown; connected: unknown }[]>(
+    Prisma.sql`
+      SELECT
+        COALESCE(SUM(CASE WHEN n = 1 THEN 1 ELSE 0 END), 0) AS one,
+        COALESCE(SUM(CASE WHEN n = 2 THEN 1 ELSE 0 END), 0) AS two,
+        COALESCE(SUM(CASE WHEN n >= 3 THEN 1 ELSE 0 END), 0) AS three_plus,
+        COUNT(*) AS connected
+      FROM (
+        SELECT userId, COUNT(*) AS n
+        FROM ServiceConnection
+        WHERE service IN (${Prisma.join([...SYNC_SERVICES])})
+        GROUP BY userId
+      ) per_user
+    `
+  );
+  const row = rows[0];
+  return {
+    one: Number(row?.one ?? 0),
+    two: Number(row?.two ?? 0),
+    threePlus: Number(row?.three_plus ?? 0),
+    connected: Number(row?.connected ?? 0),
+  };
+}
+
+async function computeAdminStats(): Promise<AdminStats> {
   const now = new Date();
   const start7d = new Date(now.getTime() - 7 * DAY_MS);
   const start24h = new Date(now.getTime() - DAY_MS);
@@ -289,11 +344,7 @@ export async function getAdminStats(): Promise<AdminStats> {
     prisma.user.count({ where: { connections: { none: {} } } }),
     prisma.user.findMany({ where: { createdAt: { gte: weekSeriesStart } }, select: { createdAt: true } }),
     prisma.serviceConnection.groupBy({ by: ["service"], where: { service: { in: [...SYNC_SERVICES] } }, _count: { _all: true } }),
-    prisma.serviceConnection.groupBy({
-      by: ["userId"],
-      where: { service: { in: [...SYNC_SERVICES] } },
-      _count: { _all: true },
-    }),
+    countUsersByConnectionCount(),
     prisma.serviceConnection.count({ where: { tokenExpiresAt: { lt: now } } }),
     prisma.serviceConnection.count({ where: { tokenExpiresAt: { gte: now, lt: soonCutoff } } }),
     prisma.syncConfig.groupBy({
@@ -343,14 +394,12 @@ export async function getAdminStats(): Promise<AdminStats> {
   ]);
 
   // Users bucketed by how many services they have connected.
-  const connectedPerUser = new Map(connectionsPerUser.map((g) => [g.userId, g._count._all]));
-  const usersWithN = { 0: 0, 1: 0, 2: 0, "3+": 0 };
-  usersWithN[0] = Math.max(0, userTotal - connectedPerUser.size);
-  for (const n of connectedPerUser.values()) {
-    if (n === 1) usersWithN[1]++;
-    else if (n === 2) usersWithN[2]++;
-    else if (n >= 3) usersWithN["3+"]++;
-  }
+  const usersWithN = {
+    0: Math.max(0, userTotal - connectionsPerUser.connected),
+    1: connectionsPerUser.one,
+    2: connectionsPerUser.two,
+    "3+": connectionsPerUser.threePlus,
+  };
 
   const perService = Object.fromEntries(
     SYNC_SERVICES.map((s) => [s, connectionGroups.find((g) => g.service === s)?._count._all ?? 0])

@@ -32,6 +32,8 @@ model User {
   syncConfig           SyncConfig?
   syncRuns             SyncRun[]
   passwordResetTokens  PasswordResetToken[]
+
+  @@index([createdAt])
 }
 
 // Single-use password reset links. Only the SHA-256 hash of the token is stored.
@@ -114,6 +116,10 @@ model SyncRun {
   errorMessage String?   /*LONGTEXT*/
 
   results SyncRunResult[]
+
+  @@index([userId, startedAt])
+  @@index([startedAt])
+  @@index([status, startedAt])
 }
 
 model SyncRunResult {

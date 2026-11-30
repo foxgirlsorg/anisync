@@ -88,6 +88,8 @@
     "submitting": "Please wait…",
     "genericError": "Something went wrong",
     "orContinueWith": "or continue with",
+    "panelTitle": "Keep every list in step.",
+    "panelText": "Link MyAnimeList, AniList, Shikimori and AniLiberty to one AniSync account and keep your progress aligned across them.",
     "continueWith": "Continue with {service}",
     "oauthError": {
       "alreadyLinked": "This service account is already linked to another AniSync user.",
@@ -609,6 +611,20 @@
       }
     }
   },
+  "export": {
+    "title": "Export your lists",
+    "description": "Download your anime and manga lists from a connected service, as a MyAnimeList XML file or as JSON.",
+    "noServices": "Connect a service to export its lists.",
+    "anime": "Anime",
+    "manga": "Manga",
+    "xml": "XML",
+    "json": "JSON",
+    "buttonLabel": "Export {kind} from {service} as {format}",
+    "xmlHint": "XML can be imported with MyAnimeList's import tool. JSON keeps every AniSync field.",
+    "rateLimited": "Too many exports. Try again in a few minutes.",
+    "notConnected": "This service is no longer connected.",
+    "failed": "Couldn't export the list. Please try again."
+  },
   "account": {
     "title": "Account",
     "subtitle": "Your name, sign-in details and language.",
@@ -658,6 +674,23 @@
       "show": "Show password",
       "hide": "Hide password"
     }
+  },
+  "runStats": {
+    "latestTitle": "Latest run",
+    "errorTitle": "This run failed",
+    "summaryLabel": "Totals for this run",
+    "counts": {
+      "created": "Created",
+      "updated": "Updated",
+      "unchanged": "Up to date",
+      "skipped": "Skipped"
+    },
+    "destinationsTitle": "By destination",
+    "reasonsTitle": "Why items were not imported",
+    "noSkipped": "Nothing was skipped in this run.",
+    "unrecorded": "Skipped, reason not recorded",
+    "notStored": "{count} more, reasons not stored (only the first 500 are kept)",
+    "noResults": "No results were recorded for this run."
   },
   "email": {
     "passwordReset": {

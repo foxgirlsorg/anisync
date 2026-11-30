@@ -40,6 +40,33 @@ import type { SyncDestinationConfig, ServiceConnection } from "@/generated/prism
 
 const log = createLogger("sync");
 
+/**
+ * A "running" SyncRun younger than this blocks a new run for the same user. Older ones are
+ * treated as dead (the process crashed before finishing) and no longer block anything.
+ */
+export const ACTIVE_RUN_WINDOW_MS = 30 * 60 * 1000;
+
+/** Maximum skipped entries stored per destination result. The true count still goes to `skipped`. */
+export const MAX_STORED_SKIPPED_ENTRIES = 500;
+
+/** Earliest `startedAt` a "running" run may have and still count as active at `now`. */
+export function activeRunWindowStart(now: Date): Date {
+  return new Date(now.getTime() - ACTIVE_RUN_WINDOW_MS);
+}
+
+/** Keeps at most `limit` entries, in their original order. */
+export function capSkippedEntries<T>(entries: T[], limit: number = MAX_STORED_SKIPPED_ENTRIES): T[] {
+  return entries.length > limit ? entries.slice(0, limit) : entries;
+}
+
+/** Thrown by runSync when the user already has an active run. Routes map it to HTTP 409. */
+export class SyncAlreadyRunningError extends Error {
+  constructor() {
+    super("A sync is already running for this account. Wait for it to finish before starting another.");
+    this.name = "SyncAlreadyRunningError";
+  }
+}
+
 type DestinationResult = {
   created: number;
   updated: number;
@@ -608,7 +635,19 @@ export async function runSync(userId: string, trigger: "manual" | "scheduled") {
   const sourceConn = connByService.get(sourceService);
   if (!sourceConn) throw new Error("Source account is not connected");
 
-  const run = await prisma.syncRun.create({ data: { userId, trigger } });
+  // Check and create in one serializable transaction so two concurrent starts cannot both pass the check.
+  // Only this small step is transactional; the sync itself runs outside any transaction.
+  const run = await prisma.$transaction(
+    async (tx) => {
+      const active = await tx.syncRun.findFirst({
+        where: { userId, status: "running", startedAt: { gte: activeRunWindowStart(new Date()) } },
+        select: { id: true },
+      });
+      if (active) throw new SyncAlreadyRunningError();
+      return tx.syncRun.create({ data: { userId, trigger } });
+    },
+    { isolationLevel: "Serializable" }
+  );
   log.info("run started", { runId: run.id, userId, trigger, source: sourceService });
   try {
     const source = await fetchSourceEntries(sourceService, sourceConn, config.destinations);
@@ -682,7 +721,7 @@ export async function runSync(userId: string, trigger: "manual" | "scheduled") {
           updated: outcome.updated,
           unchanged: outcome.unchanged,
           skipped: outcome.skipped,
-          skippedEntries: JSON.stringify(outcome.skippedEntries),
+          skippedEntries: JSON.stringify(capSkippedEntries(outcome.skippedEntries)),
         },
       });
     }

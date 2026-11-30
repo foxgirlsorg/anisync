@@ -14,7 +14,7 @@ if [ "${DB_PROVIDER:-sqlite}" = "sqlite" ]; then
       echo "WARNING: DATABASE_URL='$DATABASE_URL' does not point inside the persisted /app/prisma/data volume." >&2
       echo "WARNING: overriding to file:./data/anisync.db for this run so data survives rebuilds." >&2
       echo "WARNING: update DATABASE_URL in .env to file:./data/anisync.db to silence this." >&2
-      export DATABASE_URL="file:./data/anisync.db"
+      export DATABASE_URL="file:./data/anisync.db?socket_timeout=10"
       ;;
   esac
 fi
