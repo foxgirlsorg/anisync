@@ -371,6 +371,15 @@
         "mal": "Create an app at myanimelist.net/apiconfig and register the redirect URI below.",
         "anilist": "Create an app at anilist.co/settings/developer and register the redirect URI below.",
         "shikimori": "Create an app at shikimori.one/oauth/applications and register the redirect URI below."
+      },
+      "aniliberty": {
+        "enabled": "Enabled",
+        "disabled": "Disabled",
+        "note": "Users link their account with a one-time code entered on aniliberty.top; no credentials are stored here. Not available for sign-in.",
+        "enable": "Enable AniLiberty",
+        "apiBase": "API base URL",
+        "apiBaseHelp": "Only needed if you use a mirror. Leave empty for the default.",
+        "apiBaseInvalid": "Enter an https URL."
       }
     },
     "noEmail": "No email"

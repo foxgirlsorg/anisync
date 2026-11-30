@@ -2,11 +2,11 @@
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { useTranslations } from "next-intl";
-import { addToast, Button, Card, CardBody, CardFooter, CardHeader, Chip, Input, Skeleton, Snippet, Tab, Tabs } from "@heroui/react";
+import { addToast, Button, Card, CardBody, CardFooter, CardHeader, Chip, Input, Skeleton, Snippet, Switch, Tab, Tabs } from "@heroui/react";
 import { CircleCheck, CircleDashed, KeyRound, Link2, Save, ShieldCheck } from "lucide-react";
-import { SERVICE_LABELS, ServiceId } from "@/lib/constants";
+import { SERVICE_LABELS, SERVICES, ServiceId } from "@/lib/constants";
 
-// AniLiberty has no client credentials here; its connect flow is added in a later step.
+// AniLiberty has no client credentials here; it connects through a one-time device code.
 type OAuthServiceId = Exclude<ServiceId, "ANILIBERTY">;
 
 type Settings = {
@@ -17,7 +17,11 @@ type Settings = {
   shikimori_client_id: string | null;
   shikimori_client_secret: string | null;
   shikimori_app_name: string | null;
+  aniliberty_api_base: string | null;
 };
+
+/** GET /api/settings shape: text settings plus the AniLiberty toggle as a boolean. */
+type SettingsResponse = Partial<Record<keyof Settings, string | null>> & { aniliberty_enabled?: boolean };
 
 type Values = {
   [K in keyof Settings]: string;
@@ -31,9 +35,8 @@ const EMPTY: Values = {
   shikimori_client_id: "",
   shikimori_client_secret: "",
   shikimori_app_name: "",
+  aniliberty_api_base: "",
 };
-
-const PROVIDERS: OAuthServiceId[] = ["MAL", "ANILIST", "SHIKIMORI"];
 
 const PROVIDER_KEYS: Record<OAuthServiceId, { id: keyof Values; secret: keyof Values }> = {
   MAL: { id: "mal_client_id", secret: "mal_client_secret" },
@@ -51,14 +54,23 @@ function subscribeNoop() {
   return () => {};
 }
 
+function isHttpsValue(value: string): boolean {
+  try {
+    return new URL(value).protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
 export default function IntegrationsForm() {
   const t = useTranslations("admin.integrations");
   const [values, setValues] = useState<Values>(EMPTY);
+  const [anilibertyEnabled, setAnilibertyEnabled] = useState(true);
   const [configured, setConfigured] = useState<Record<string, boolean>>({});
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [tab, setTab] = useState<OAuthServiceId>("MAL");
+  const [tab, setTab] = useState<ServiceId>("MAL");
   // Empty on the server, the real origin on the client (no effect needed).
   const origin = useSyncExternalStore(subscribeNoop, () => window.location.origin, () => "");
 
@@ -71,11 +83,13 @@ export default function IntegrationsForm() {
       .then((data) => {
         // /api/settings reports unset/secret fields as null; coalesce to ""
         // so re-saving the form doesn't send null back for untouched fields.
-        const settings: Record<string, string | null> = data.settings ?? {};
+        const settings: SettingsResponse = data.settings ?? {};
+        const { aniliberty_enabled, ...rest } = settings;
         setValues({
           ...EMPTY,
-          ...Object.fromEntries(Object.entries(settings).map(([k, v]) => [k, v ?? ""])),
+          ...Object.fromEntries(Object.entries(rest).map(([k, v]) => [k, v ?? ""])),
         });
+        setAnilibertyEnabled(aniliberty_enabled !== false);
         setConfigured(data.configured ?? {});
       })
       .catch(() => setLoadFailed(true))
@@ -88,7 +102,7 @@ export default function IntegrationsForm() {
       const res = await fetch("/api/settings", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(values),
+        body: JSON.stringify({ ...values, aniliberty_enabled: anilibertyEnabled }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || t("saveFailed"));
@@ -131,7 +145,7 @@ export default function IntegrationsForm() {
             <Tabs
               aria-label={t("title")}
               selectedKey={tab}
-              onSelectionChange={(key) => setTab(key as OAuthServiceId)}
+              onSelectionChange={(key) => setTab(key as ServiceId)}
               variant="underlined"
               color="primary"
               classNames={{
@@ -141,9 +155,16 @@ export default function IntegrationsForm() {
                 tabContent: "text-sm group-data-[selected=true]:text-primary",
               }}
             >
-              {PROVIDERS.map((service) => {
-                const isConfigured = Boolean(configured[CONFIGURED_KEY[service]]);
-                const status = isConfigured ? t("configured") : t("notConfigured");
+              {SERVICES.map((service) => {
+                const isAniliberty = service === "ANILIBERTY";
+                const isOn = isAniliberty ? anilibertyEnabled : Boolean(configured[CONFIGURED_KEY[service as OAuthServiceId]]);
+                const status = isAniliberty
+                  ? isOn
+                    ? t("aniliberty.enabled")
+                    : t("aniliberty.disabled")
+                  : isOn
+                    ? t("configured")
+                    : t("notConfigured");
                 return (
                   <Tab
                     key={service}
@@ -154,15 +175,15 @@ export default function IntegrationsForm() {
                           role="img"
                           aria-label={status}
                           title={status}
-                          className={`h-2 w-2 shrink-0 rounded-full sm:hidden ${isConfigured ? "bg-success" : "bg-default-400"}`}
+                          className={`h-2 w-2 shrink-0 rounded-full sm:hidden ${isOn ? "bg-success" : "bg-default-400"}`}
                         />
                         <Chip
                           size="sm"
                           variant="flat"
                           className="hidden sm:inline-flex"
-                          color={isConfigured ? "success" : "default"}
+                          color={isOn ? "success" : "default"}
                           startContent={
-                            isConfigured ? (
+                            isOn ? (
                               <CircleCheck size={12} strokeWidth={1.75} aria-hidden="true" />
                             ) : (
                               <CircleDashed size={12} strokeWidth={1.75} aria-hidden="true" />
@@ -174,13 +195,22 @@ export default function IntegrationsForm() {
                       </span>
                     }
                   >
-                    <ProviderPanel
-                      service={service}
-                      values={values}
-                      isConfigured={isConfigured}
-                      origin={origin}
-                      onChange={set}
-                    />
+                    {service === "ANILIBERTY" ? (
+                      <AnilibertyPanel
+                        enabled={anilibertyEnabled}
+                        apiBase={values.aniliberty_api_base}
+                        onEnabledChange={setAnilibertyEnabled}
+                        onChange={set}
+                      />
+                    ) : (
+                      <ProviderPanel
+                        service={service}
+                        values={values}
+                        isConfigured={isOn}
+                        origin={origin}
+                        onChange={set}
+                      />
+                    )}
                   </Tab>
                 );
               })}
@@ -209,6 +239,48 @@ export default function IntegrationsForm() {
         )}
       </Card>
     </section>
+  );
+}
+
+function AnilibertyPanel({
+  enabled,
+  apiBase,
+  onEnabledChange,
+  onChange,
+}: {
+  enabled: boolean;
+  apiBase: string;
+  onEnabledChange: (enabled: boolean) => void;
+  onChange: (key: keyof Values, value: string) => void;
+}) {
+  const t = useTranslations("admin.integrations.aniliberty");
+  const trimmed = apiBase.trim();
+  const invalid = trimmed !== "" && !isHttpsValue(trimmed);
+
+  return (
+    <div className="flex flex-col gap-4 pt-2">
+      <p className="text-sm text-default-500">{t("note")}</p>
+
+      <Switch isSelected={enabled} onValueChange={onEnabledChange} size="sm">
+        {t("enable")}
+      </Switch>
+
+      <Input
+        label={t("apiBase")}
+        labelPlacement="outside"
+        variant="bordered"
+        type="url"
+        inputMode="url"
+        value={apiBase}
+        onValueChange={(v) => onChange("aniliberty_api_base", v)}
+        placeholder="https://aniliberty.top/api/v1"
+        description={t("apiBaseHelp")}
+        isInvalid={invalid}
+        errorMessage={invalid ? t("apiBaseInvalid") : undefined}
+        autoComplete="off"
+        spellCheck="false"
+      />
+    </div>
   );
 }
 

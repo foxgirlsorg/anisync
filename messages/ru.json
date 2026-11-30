@@ -371,6 +371,15 @@
         "mal": "Создайте приложение на myanimelist.net/apiconfig и укажите redirect URI ниже.",
         "anilist": "Создайте приложение на anilist.co/settings/developer и укажите redirect URI ниже.",
         "shikimori": "Создайте приложение на shikimori.one/oauth/applications и укажите redirect URI ниже."
+      },
+      "aniliberty": {
+        "enabled": "Включён",
+        "disabled": "Выключен",
+        "note": "Пользователи привязывают аккаунт одноразовым кодом, который вводят на aniliberty.top; учётные данные здесь не хранятся. Для входа в приложение не используется.",
+        "enable": "Включить AniLiberty",
+        "apiBase": "Базовый URL API",
+        "apiBaseHelp": "Нужен только при использовании зеркала. Оставьте пустым для адреса по умолчанию.",
+        "apiBaseInvalid": "Введите URL с протоколом https."
       }
     },
     "noEmail": "Без почты"
