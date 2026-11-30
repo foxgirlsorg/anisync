@@ -116,8 +116,11 @@ export async function completeOAuthFlow(input: {
   }
 }
 
-/** Links the remote account to the signed-in user; refuses if another user already owns it. */
-async function linkToUser(
+/**
+ * Links the remote account to the signed-in user; refuses if another user already owns it.
+ * Shared by the OAuth callback and the AniLiberty device-code flow.
+ */
+export async function linkToUser(
   userId: string,
   service: ServiceId,
   tokens: OAuthCredentials,
@@ -126,6 +129,21 @@ async function linkToUser(
   const owner = await findOwner(service, profile.externalUserId);
   if (owner && owner.userId !== userId) throw new OAuthFlowError("alreadyLinked");
 
+  try {
+    await writeConnection(userId, service, tokens, profile);
+  } catch (err) {
+    // A concurrent link for the same external account hits the unique index.
+    if ((err as { code?: unknown } | null)?.code === "P2002") throw new OAuthFlowError("alreadyLinked");
+    throw err;
+  }
+}
+
+async function writeConnection(
+  userId: string,
+  service: ServiceId,
+  tokens: OAuthCredentials,
+  profile: ExternalProfile
+) {
   await prisma.serviceConnection.upsert({
     where: { userId_service: { userId, service } },
     create: {

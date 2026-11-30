@@ -45,3 +45,8 @@ export const SETTINGS_KEYS = {
 export const SESSION_COOKIE = "anisync_session";
 export const OAUTH_NONCE_COOKIE = "anisync_oauth";
 export const OAUTH_NONCE_COOKIE_PATH = "/api/connections";
+/** AniLiberty device-code state (signed, httpOnly). Scoped to the AniLiberty routes only. */
+export const ANILIBERTY_OTP_COOKIE = "anisync_aniliberty_otp";
+export const ANILIBERTY_OTP_COOKIE_PATH = "/api/connections/ANILIBERTY";
+/** Upper bound on how long a device code stays valid for this app. */
+export const ANILIBERTY_OTP_MAX_AGE = 600;

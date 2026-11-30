@@ -48,6 +48,42 @@ export async function verifyOAuthState(token: string): Promise<OAuthState> {
   return payload as unknown as OAuthState;
 }
 
+/** Audience for the AniLiberty device-code cookie, so it cannot be replayed as OAuth state or a session. */
+const ANILIBERTY_OTP_AUDIENCE = "aniliberty-otp";
+
+/** What the AniLiberty device-code flow remembers between start and poll. Never returned to the browser as JSON. */
+export type AnilibertyOtpState = {
+  /** Random per-attempt device id sent to AniLiberty. */
+  deviceId: string;
+  /** The one-time code shown to the user. */
+  code: string;
+  /** The signed-in user who started the flow. */
+  userId: string;
+};
+
+/** Signed, short-lived httpOnly cookie payload for the AniLiberty device-code flow. */
+export async function createAnilibertyOtpState(state: AnilibertyOtpState, ttlSeconds: number): Promise<string> {
+  return new SignJWT({ ...state })
+    .setProtectedHeader({ alg: "HS256" })
+    .setIssuedAt()
+    .setExpirationTime(Math.floor(Date.now() / 1000) + ttlSeconds)
+    .setAudience(ANILIBERTY_OTP_AUDIENCE)
+    .sign(secretKey());
+}
+
+/** Throws when the signature, audience or expiry is wrong. */
+export async function verifyAnilibertyOtpState(token: string): Promise<AnilibertyOtpState> {
+  const { payload } = await jwtVerify(token, secretKey(), {
+    audience: ANILIBERTY_OTP_AUDIENCE,
+    algorithms: ["HS256"],
+  });
+  const { deviceId, code, userId } = payload as Record<string, unknown>;
+  if (typeof deviceId !== "string" || typeof code !== "string" || typeof userId !== "string") {
+    throw new Error("malformed AniLiberty OTP state");
+  }
+  return { deviceId, code, userId };
+}
+
 /** sha256 hex digest of a nonce; the digest goes into the state, the nonce goes into the cookie. */
 export function hashOAuthNonce(nonce: string): string {
   return createHash("sha256").update(nonce).digest("hex");
