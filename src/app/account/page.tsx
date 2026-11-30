@@ -1,16 +1,30 @@
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
+import { prisma } from "@/lib/db";
+import { SYNC_SERVICES, type SyncServiceId } from "@/lib/constants";
 import AccountForm from "@/components/AccountForm";
+import ExportCard from "@/components/ExportCard";
 
 export default async function AccountPage() {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
 
+  // Only list services that hold lists (not Logto), in the same order as SYNC_SERVICES.
+  const connections = await prisma.serviceConnection.findMany({
+    where: { userId: user.id, service: { in: [...SYNC_SERVICES] } },
+    select: { service: true },
+  });
+  const connected = new Set(connections.map((c) => c.service));
+  const exportable = SYNC_SERVICES.filter((s): s is SyncServiceId => connected.has(s));
+
   return (
-    <AccountForm
-      displayName={user.displayName}
-      email={user.email}
-      hasPassword={user.passwordHash !== null}
-    />
+    <div className="flex flex-col gap-6">
+      <AccountForm
+        displayName={user.displayName}
+        email={user.email}
+        hasPassword={user.passwordHash !== null}
+      />
+      <ExportCard services={exportable} />
+    </div>
   );
 }
