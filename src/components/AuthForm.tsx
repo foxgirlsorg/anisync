@@ -12,6 +12,13 @@ const MIN_PASSWORD_LENGTH = 8;
 
 const OAUTH_ERROR_CODES = ["alreadyLinked", "stateInvalid", "denied", "notConfigured", "generic"] as const;
 
+function ResetSuccessNotice() {
+  const t = useTranslations("auth");
+  const searchParams = useSearchParams();
+  if (searchParams.get("reset") !== "success") return null;
+  return <Alert color="success" variant="flat" title={t("reset.success")} />;
+}
+
 function OAuthErrorNotice() {
   const t = useTranslations("auth");
   const searchParams = useSearchParams();
@@ -87,6 +94,7 @@ export default function AuthForm({
         <CardBody className="gap-4 px-6 py-6">
           <Suspense fallback={null}>
             <OAuthErrorNotice />
+            <ResetSuccessNotice />
           </Suspense>
 
           {serverError && (

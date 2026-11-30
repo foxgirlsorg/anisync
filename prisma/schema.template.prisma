@@ -26,9 +26,23 @@ model User {
   isAdmin      Boolean  @default(false)
   createdAt    DateTime @default(now())
 
-  connections ServiceConnection[]
-  syncConfig  SyncConfig?
-  syncRuns    SyncRun[]
+  connections          ServiceConnection[]
+  syncConfig           SyncConfig?
+  syncRuns             SyncRun[]
+  passwordResetTokens  PasswordResetToken[]
+}
+
+// Single-use password reset links. Only the SHA-256 hash of the token is stored.
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
 }
 
 model ServiceConnection {

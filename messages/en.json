@@ -94,6 +94,22 @@
       "denied": "Access was denied by the provider.",
       "notConfigured": "This service isn't configured yet. Ask an admin to set it up.",
       "generic": "Sign-in with the service failed. Please try again."
+    },
+    "reset": {
+      "success": "Your password was changed. Log in with your new password.",
+      "title": "Set a new password",
+      "subtitle": "Choose a new password for your account.",
+      "newPassword": "New password",
+      "confirmPassword": "Confirm new password",
+      "passwordHint": "At least {min} characters",
+      "showPassword": "Show password",
+      "hidePassword": "Hide password",
+      "passwordsMismatch": "Passwords don't match",
+      "submit": "Save password",
+      "submitting": "Please wait…",
+      "genericError": "Something went wrong. Please try again.",
+      "invalidOrExpired": "This reset link is invalid or has expired. Ask an admin for a new one.",
+      "missingToken": "This reset link is incomplete. Open the full link you were given."
     }
   },
   "dashboard": {
@@ -397,7 +413,8 @@
         "services": "Services",
         "joined": "Joined",
         "sync": "Sync",
-        "runs": "Runs"
+        "runs": "Runs",
+        "actions": "Actions"
       },
       "method": {
         "password": "Password",
@@ -421,7 +438,62 @@
       "error": "Couldn't load users.",
       "retry": "Try again",
       "loading": "Loading users…",
-      "pagination": "User pages"
+      "pagination": "User pages",
+      "actions": {
+        "open": "Actions for {name}",
+        "editEmail": "Edit email",
+        "promote": "Make admin",
+        "demote": "Remove admin",
+        "resetPassword": "Create password reset link",
+        "resetNeedsEmail": "Set an email first",
+        "delete": "Delete user",
+        "selfHint": "This is your account"
+      },
+      "emailDialog": {
+        "title": "Edit email",
+        "label": "Email",
+        "placeholder": "you@example.com",
+        "save": "Save email"
+      },
+      "demoteDialog": {
+        "title": "Remove admin rights from {name}?",
+        "body": "They will no longer be able to open this page or manage other users.",
+        "confirm": "Remove admin"
+      },
+      "deleteDialog": {
+        "title": "Delete {name}?",
+        "body": "This permanently deletes the account {email}. Its service connections, sync settings and sync history are deleted too.",
+        "data": "This can't be undone.",
+        "confirm": "Delete user"
+      },
+      "linkDialog": {
+        "title": "Password reset link",
+        "body": "Send this link to {name}. It can be used once and expires in one hour. It is shown only now.",
+        "copy": "Copy link",
+        "copied": "Copied",
+        "expires": "Expires {time}",
+        "close": "Close"
+      },
+      "toasts": {
+        "emailSaved": "Email updated",
+        "promoted": "Admin rights granted",
+        "demoted": "Admin rights removed",
+        "deleted": "User deleted"
+      },
+      "errors": {
+        "generic": "Something went wrong. Please try again.",
+        "notFound": "This user no longer exists.",
+        "emailTaken": "Another account already uses this email.",
+        "emailRequired": "Email can't be empty.",
+        "invalidEmail": "Enter a valid email address.",
+        "invalidInput": "The request was not valid.",
+        "nothingToUpdate": "Nothing to update.",
+        "cannotDeleteSelf": "You can't delete your own account.",
+        "cannotDemoteSelf": "You can't remove your own admin rights.",
+        "lastAdmin": "At least one admin must remain.",
+        "copyFailed": "Couldn't copy the link. Select it and copy it by hand."
+      },
+      "cancel": "Cancel"
     },
     "registrations": {
       "title": "Registrations",
