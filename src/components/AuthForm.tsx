@@ -12,6 +12,9 @@ import { ProviderIcon } from "@/components/ProviderIcon";
 
 const MIN_PASSWORD_LENGTH = 8;
 
+// replace public/login/background.svg with your own art (any filename works if you update this path)
+const PANEL_BACKGROUND_IMAGE = "/login/background.svg";
+
 const PANEL_SERVICES: ServiceId[] = ["MAL", "ANILIST", "SHIKIMORI"];
 
 function ResetSuccessNotice() {
@@ -114,14 +117,26 @@ export default function AuthForm({
     // min-h is 100dvh minus the sticky navbar (4rem + 1px border, measured 65px).
     <section className="relative flex w-full flex-col lg:absolute lg:inset-x-0 lg:-mt-6 lg:min-h-[calc(100dvh-4rem-1px)] lg:flex-row">
       {/* Brand panel: desktop only. Flat surface, no gradients or shadows. */}
-      <aside className="hidden shrink-0 flex-col justify-between gap-12 bg-content1 p-12 lg:flex lg:w-1/2 xl:p-16">
-        <span className="text-lg font-semibold tracking-tight">AniSync</span>
+      <aside className="relative hidden shrink-0 flex-col justify-between gap-12 overflow-hidden bg-content1 p-12 lg:flex lg:min-h-[36rem] lg:w-1/2 xl:p-16">
+        {/* Blurred backdrop: scale-110 keeps the blur's soft edges outside the clipped panel. */}
+        <img
+          src={PANEL_BACKGROUND_IMAGE}
+          alt=""
+          aria-hidden="true"
+          loading="eager"
+          className="pointer-events-none absolute inset-0 h-full w-full scale-110 object-cover blur-2xl"
+        />
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-background/60" />
 
-        <div className="flex flex-1 items-center justify-center">
+        <span className="relative z-10 text-lg font-semibold tracking-tight">AniSync</span>
+
+        {/* Absolutely centred on the aside so its midline matches the form column, regardless of the
+            wordmark/text heights. pointer-events-none keeps the overlay from blocking the panel. */}
+        <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center">
           <SyncIllustration />
         </div>
 
-        <div className="flex max-w-md flex-col gap-3">
+        <div className="relative z-10 flex max-w-md flex-col gap-3">
           <h2 className="text-2xl font-semibold tracking-tight">{t("panelTitle")}</h2>
           <p className="text-sm leading-relaxed text-default-500">{t("panelText")}</p>
         </div>
