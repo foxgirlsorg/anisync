@@ -1,7 +1,27 @@
 "use client";
 
 import { useState } from "react";
+import NextLink from "next/link";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
+import {
+  addToast,
+  Alert,
+  Button,
+  Card,
+  CardBody,
+  CardFooter,
+  CardHeader,
+  Chip,
+  Link,
+  Modal,
+  ModalBody,
+  ModalContent,
+  ModalFooter,
+  ModalHeader,
+  useDisclosure,
+} from "@heroui/react";
+import { Cable, History, Link2, Plug, RefreshCw, Settings, Unplug } from "lucide-react";
 import { SERVICES, SERVICE_LABELS, ServiceId } from "@/lib/constants";
 
 type Props = {
@@ -12,31 +32,75 @@ type Props = {
   callbackNotice: { status: "connected" | "error"; service?: string; message?: string } | null;
 };
 
+const SERVICE_INITIALS: Record<ServiceId, string> = {
+  MAL: "M",
+  ANILIST: "A",
+  SHIKIMORI: "S",
+};
+
 export default function DashboardClient({ email, connections, sourceService, autoSyncEnabled, callbackNotice }: Props) {
+  const t = useTranslations("dashboard");
   const router = useRouter();
-  const [disconnecting, setDisconnecting] = useState<string | null>(null);
+  const [disconnecting, setDisconnecting] = useState<ServiceId | null>(null);
   const [syncing, setSyncing] = useState(false);
-  const [syncMessage, setSyncMessage] = useState<string | null>(null);
+  const [pendingDisconnect, setPendingDisconnect] = useState<ServiceId | null>(null);
+  const confirm = useDisclosure();
 
   const connectedByService = new Map(connections.map((c) => [c.service, c]));
+  const hasConnections = connections.length > 0;
+  const noticeService = callbackNotice
+    ? (SERVICE_LABELS[callbackNotice.service as ServiceId] ?? callbackNotice.service ?? "")
+    : "";
 
-  async function disconnect(service: ServiceId) {
+  function askDisconnect(service: ServiceId) {
+    setPendingDisconnect(service);
+    confirm.onOpen();
+  }
+
+  async function disconnect(onClose: () => void) {
+    if (!pendingDisconnect) return;
+    const service = pendingDisconnect;
+    const name = SERVICE_LABELS[service];
     setDisconnecting(service);
-    await fetch(`/api/connections/${service}`, { method: "DELETE" });
-    setDisconnecting(null);
-    router.refresh();
+    try {
+      const res = await fetch(`/api/connections/${service}`, { method: "DELETE" });
+      if (!res.ok) throw new Error();
+      addToast({ title: t("services.disconnected", { service: name }), color: "success", variant: "flat" });
+      onClose();
+      router.refresh();
+    } catch {
+      addToast({ title: t("services.disconnectFailed", { service: name }), color: "danger", variant: "flat" });
+    } finally {
+      setDisconnecting(null);
+    }
   }
 
   async function runSyncNow() {
     setSyncing(true);
-    setSyncMessage(null);
     try {
       const res = await fetch("/api/sync/run", { method: "POST" });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Sync failed");
-      setSyncMessage("Sync started — check History for results.");
+      if (!res.ok) throw new Error(data.error || t("sync.failedFallback"));
+      addToast({
+        title: t("sync.startedTitle"),
+        description: (
+          <span>
+            {t("sync.startedBody")}{" "}
+            <Link as={NextLink} href="/dashboard/history" size="sm" color="primary" className="font-medium">
+              {t("sync.viewHistory")}
+            </Link>
+          </span>
+        ),
+        color: "success",
+        variant: "flat",
+      });
     } catch (err) {
-      setSyncMessage((err as Error).message);
+      addToast({
+        title: t("sync.failedTitle"),
+        description: (err as Error).message,
+        color: "danger",
+        variant: "flat",
+      });
     } finally {
       setSyncing(false);
     }
@@ -44,80 +108,187 @@ export default function DashboardClient({ email, connections, sourceService, aut
 
   return (
     <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-xl font-semibold">Welcome, {email}</h1>
-        <p className="text-sm text-default-500">Connect your accounts, then configure sync in Sync settings.</p>
+      <div className="flex flex-col gap-1">
+        <h1 className="text-xl font-semibold tracking-tight">{t("welcome", { email })}</h1>
+        <p className="text-sm text-default-500">{t("subtitle")}</p>
       </div>
 
       {callbackNotice && (
-        <div
-          className={`rounded-md border px-4 py-3 text-sm ${
-            callbackNotice.status === "connected" ? "border-success text-success" : "border-danger text-danger"
-          }`}
-        >
-          {callbackNotice.status === "connected"
-            ? `${SERVICE_LABELS[callbackNotice.service as ServiceId] ?? callbackNotice.service} connected.`
-            : `Couldn't connect ${SERVICE_LABELS[callbackNotice.service as ServiceId] ?? callbackNotice.service}: ${callbackNotice.message}`}
-        </div>
+        <Alert
+          color={callbackNotice.status === "connected" ? "success" : "danger"}
+          variant="flat"
+          isClosable
+          closeButtonProps={{ "aria-label": t("notice.dismiss") }}
+          onClose={() => router.replace("/dashboard")}
+          title={
+            callbackNotice.status === "connected"
+              ? t("notice.connected", { service: noticeService })
+              : t("notice.error", { service: noticeService, message: callbackNotice.message ?? "" })
+          }
+        />
       )}
 
-      <section className="grid gap-3 sm:grid-cols-3">
-        {SERVICES.map((service) => {
-          const conn = connectedByService.get(service);
-          const isSource = sourceService === service;
-          return (
-            <div key={service} className="flex flex-col gap-2 rounded-lg border border-divider bg-content1 p-4">
-              <div className="flex items-center justify-between">
-                <span className="font-medium">{SERVICE_LABELS[service]}</span>
-                {isSource && <span className="rounded-full bg-primary/20 px-2 py-0.5 text-xs text-primary">Source</span>}
+      <section aria-labelledby="accounts-heading" className="flex flex-col gap-3">
+        <h2 id="accounts-heading" className="text-sm font-medium text-default-500">
+          {t("services.title")}
+        </h2>
+
+        {!hasConnections && (
+          <Card className="border border-dashed border-divider bg-content1 shadow-none">
+            <CardBody className="flex flex-col items-center gap-3 px-6 py-8 text-center sm:flex-row sm:text-left">
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary/15 text-primary">
+                <Cable size={22} strokeWidth={1.75} aria-hidden="true" />
+              </span>
+              <div className="flex flex-1 flex-col gap-1">
+                <p className="font-medium">{t("empty.title")}</p>
+                <p className="text-sm text-default-500">{t("empty.body")}</p>
               </div>
-              {conn ? (
-                <>
-                  <p className="text-sm text-default-500">Connected as {conn.externalUsername}</p>
-                  <button
-                    onClick={() => disconnect(service)}
-                    disabled={disconnecting === service}
-                    className="mt-1 rounded-md border border-divider py-1.5 text-sm text-danger disabled:opacity-50"
-                  >
-                    {disconnecting === service ? "Disconnecting…" : "Disconnect"}
-                  </button>
-                </>
-              ) : (
-                <a
-                  href={`/api/connections/${service}/authorize`}
-                  className="mt-1 rounded-md bg-primary py-1.5 text-center text-sm font-medium text-primary-foreground"
-                >
-                  Connect
-                </a>
-              )}
-            </div>
-          );
-        })}
+            </CardBody>
+          </Card>
+        )}
+
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          {SERVICES.map((service) => {
+            const conn = connectedByService.get(service);
+            const isSource = sourceService === service;
+            const name = SERVICE_LABELS[service];
+            return (
+              <Card key={service} className="border border-divider bg-content1 shadow-none">
+                <CardHeader className="flex items-start justify-between gap-3 px-5 pt-5">
+                  <div className="flex items-center gap-3">
+                    <span
+                      aria-hidden="true"
+                      className="flex h-10 w-10 items-center justify-center rounded-lg bg-default-100 text-base font-semibold text-foreground"
+                    >
+                      {SERVICE_INITIALS[service]}
+                    </span>
+                    <span className="font-medium">{name}</span>
+                  </div>
+                  {isSource && (
+                    <Chip size="sm" variant="flat" color="primary">
+                      {t("services.source")}
+                    </Chip>
+                  )}
+                </CardHeader>
+
+                <CardBody className="gap-3 px-5 py-4">
+                  {conn ? (
+                    <Chip size="sm" variant="dot" color="success" className="max-w-full">
+                      <span className="truncate">{t("services.connectedAs", { username: conn.externalUsername ?? "" })}</span>
+                    </Chip>
+                  ) : (
+                    <Chip size="sm" variant="flat" color="default">
+                      {t("services.notConnected")}
+                    </Chip>
+                  )}
+                </CardBody>
+
+                <CardFooter className="px-5 pb-5 pt-0">
+                  {conn ? (
+                    <Button
+                      color="danger"
+                      variant="flat"
+                      fullWidth
+                      startContent={<Unplug size={16} strokeWidth={1.75} aria-hidden="true" />}
+                      isDisabled={disconnecting === service}
+                      onPress={() => askDisconnect(service)}
+                    >
+                      {t("services.disconnect")}
+                    </Button>
+                  ) : (
+                    <Button
+                      as="a"
+                      href={`/api/connections/${service}/authorize`}
+                      color="primary"
+                      fullWidth
+                      startContent={<Plug size={16} strokeWidth={1.75} aria-hidden="true" />}
+                    >
+                      {t("services.connect")}
+                    </Button>
+                  )}
+                </CardFooter>
+              </Card>
+            );
+          })}
+        </div>
       </section>
 
-      <section className="rounded-lg border border-divider bg-content1 p-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="font-medium">Manual sync</h2>
+      <section aria-labelledby="sync-heading">
+        <Card className="border border-divider bg-content1 shadow-none">
+          <CardHeader className="flex flex-col items-start gap-1 px-5 pt-5">
+            <h2 id="sync-heading" className="font-medium">
+              {t("sync.title")}
+            </h2>
             <p className="text-sm text-default-500">
-              Auto-sync is {autoSyncEnabled ? "on" : "off"} — configure it in{" "}
-              <a href="/dashboard/sync" className="text-primary">
-                Sync settings
-              </a>
-              .
+              {t("sync.autoStatus", { status: autoSyncEnabled ? t("sync.on") : t("sync.off") })}
             </p>
-          </div>
-          <button
-            onClick={runSyncNow}
-            disabled={syncing || !sourceService}
-            className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50"
-          >
-            {syncing ? "Syncing…" : "Run sync now"}
-          </button>
-        </div>
-        {!sourceService && <p className="mt-2 text-sm text-default-500">Pick a source account in Sync settings first.</p>}
-        {syncMessage && <p className="mt-2 text-sm">{syncMessage}</p>}
+          </CardHeader>
+          <CardBody className="gap-3 px-5 py-4">
+            <Button
+              color="primary"
+              fullWidth
+              className="sm:w-fit sm:self-start"
+              startContent={!syncing && <RefreshCw size={16} strokeWidth={1.75} aria-hidden="true" />}
+              isLoading={syncing}
+              isDisabled={syncing || !sourceService}
+              onPress={runSyncNow}
+            >
+              {syncing ? t("sync.running") : t("sync.run")}
+            </Button>
+            {!sourceService && <p className="text-sm text-default-500">{t("sync.needSource")}</p>}
+          </CardBody>
+          <CardFooter className="px-5 pb-5 pt-0">
+            <Button
+              as={NextLink}
+              href="/dashboard/sync"
+              variant="light"
+              size="sm"
+              startContent={<Settings size={16} strokeWidth={1.75} aria-hidden="true" />}
+            >
+              {t("sync.openSettings")}
+            </Button>
+            <Button
+              as={NextLink}
+              href="/dashboard/history"
+              variant="light"
+              size="sm"
+              startContent={<History size={16} strokeWidth={1.75} aria-hidden="true" />}
+            >
+              {t("sync.viewHistory")}
+            </Button>
+          </CardFooter>
+        </Card>
       </section>
+
+      <Modal isOpen={confirm.isOpen} onOpenChange={confirm.onOpenChange} placement="center" backdrop="blur">
+        <ModalContent>
+          {(onClose) => (
+            <>
+              <ModalHeader className="flex items-center gap-2">
+                <Link2 size={18} strokeWidth={1.75} className="text-danger" aria-hidden="true" />
+                {pendingDisconnect
+                  ? t("services.disconnectTitle", { service: SERVICE_LABELS[pendingDisconnect] })
+                  : null}
+              </ModalHeader>
+              <ModalBody>
+                <p className="text-sm text-default-500">{t("services.disconnectBody")}</p>
+              </ModalBody>
+              <ModalFooter>
+                <Button variant="light" onPress={onClose} isDisabled={disconnecting !== null}>
+                  {t("services.cancel")}
+                </Button>
+                <Button
+                  color="danger"
+                  isLoading={disconnecting !== null}
+                  onPress={() => void disconnect(onClose)}
+                >
+                  {t("services.confirmDisconnect")}
+                </Button>
+              </ModalFooter>
+            </>
+          )}
+        </ModalContent>
+      </Modal>
     </div>
   );
 }
