@@ -87,7 +87,8 @@
     "genericError": "Что-то пошло не так"
   },
   "dashboard": {
-    "welcome": "Добро пожаловать, {email}",
+    "welcome": "Добро пожаловать, {name}",
+    "anonymous": "Пользователь",
     "subtitle": "Подключите аккаунты, затем настройте синхронизацию в разделе «Настройки синхронизации».",
     "notice": {
       "connected": "{service} подключён.",
@@ -324,6 +325,7 @@
         "anilist": "Создайте приложение на anilist.co/settings/developer и укажите redirect URI ниже.",
         "shikimori": "Создайте приложение на shikimori.one/oauth/applications и укажите redirect URI ниже."
       }
-    }
+    },
+    "noEmail": "Без почты"
   }
 }

@@ -25,7 +25,8 @@ import { Cable, History, Link2, Plug, RefreshCw, Settings, Unplug } from "lucide
 import { SERVICES, SERVICE_LABELS, ServiceId } from "@/lib/constants";
 
 type Props = {
-  email: string;
+  email: string | null;
+  displayName: string | null;
   connections: { service: string; externalUsername: string | null }[];
   sourceService: string | null;
   autoSyncEnabled: boolean;
@@ -41,7 +42,14 @@ const SERVICE_INITIALS: Record<ServiceId, string> = {
   SHIKIMORI: "S",
 };
 
-export default function DashboardClient({ email, connections, sourceService, autoSyncEnabled, callbackNotice }: Props) {
+export default function DashboardClient({
+  email,
+  displayName,
+  connections,
+  sourceService,
+  autoSyncEnabled,
+  callbackNotice,
+}: Props) {
   const t = useTranslations("dashboard");
   const router = useRouter();
   const [disconnecting, setDisconnecting] = useState<ServiceId | null>(null);
@@ -117,7 +125,7 @@ export default function DashboardClient({ email, connections, sourceService, aut
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-1">
-        <h1 className="text-xl font-semibold tracking-tight">{t("welcome", { email })}</h1>
+        <h1 className="text-xl font-semibold tracking-tight">{t("welcome", { name: email ?? displayName ?? t("anonymous") })}</h1>
         <p className="text-sm text-default-500">{t("subtitle")}</p>
       </div>
 

@@ -20,6 +20,7 @@ export default async function DashboardPage({
   return (
     <DashboardClient
       email={user.email}
+      displayName={user.displayName}
       connections={connections.map((c) => ({ service: c.service, externalUsername: c.externalUsername }))}
       sourceService={config?.sourceService ?? null}
       autoSyncEnabled={config?.autoSyncEnabled ?? false}

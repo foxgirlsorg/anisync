@@ -50,7 +50,8 @@ export type AdminStats = {
   topSkipReasons: { reason: string; count: number }[];
   recentFailures: {
     startedAt: string;
-    userEmail: string;
+    userEmail: string | null;
+    userLabel: string;
     trigger: string;
     errorMessage: string | null;
   }[];
@@ -197,7 +198,7 @@ export async function getAdminStats(): Promise<AdminStats> {
         startedAt: true,
         trigger: true,
         errorMessage: true,
-        user: { select: { email: true } },
+        user: { select: { id: true, email: true, displayName: true } },
       },
     }),
   ]);
@@ -266,6 +267,7 @@ export async function getAdminStats(): Promise<AdminStats> {
   const recentFailures = failureRows.map((row) => ({
     startedAt: row.startedAt.toISOString(),
     userEmail: row.user.email,
+    userLabel: row.user.email ?? row.user.displayName ?? row.user.id.slice(0, 8),
     trigger: row.trigger,
     errorMessage: row.errorMessage ? row.errorMessage.slice(0, ERROR_MAX_CHARS) : null,
   }));

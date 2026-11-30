@@ -87,7 +87,8 @@
     "genericError": "Something went wrong"
   },
   "dashboard": {
-    "welcome": "Welcome, {email}",
+    "welcome": "Welcome, {name}",
+    "anonymous": "Anonymous user",
     "subtitle": "Connect your accounts, then configure sync in Sync settings.",
     "notice": {
       "connected": "{service} connected.",
@@ -324,6 +325,7 @@
         "anilist": "Create an app at anilist.co/settings/developer and register the redirect URI below.",
         "shikimori": "Create an app at shikimori.one/oauth/applications and register the redirect URI below."
       }
-    }
+    },
+    "noEmail": "No email"
   }
 }

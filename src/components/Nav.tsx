@@ -16,7 +16,11 @@ export default async function Nav() {
 
   return (
     <>
-      <NavClient links={links} email={user?.email ?? null} />
+      <NavClient
+        links={links}
+        isLoggedIn={!!user}
+        displayName={user ? (user.email ?? user.displayName ?? "?") : ""}
+      />
       {user && <BottomTabs links={links} />}
     </>
   );

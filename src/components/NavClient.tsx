@@ -37,10 +37,12 @@ export function isNavActive(pathname: string, href: string) {
 
 export default function NavClient({
   links,
-  email,
+  isLoggedIn,
+  displayName,
 }: {
   links: NavLinkItem[];
-  email: string | null;
+  isLoggedIn: boolean;
+  displayName: string;
 }) {
   const t = useTranslations("nav");
   const pathname = usePathname();
@@ -55,12 +57,12 @@ export default function NavClient({
   return (
     <Navbar maxWidth="lg" position="sticky" isBordered isBlurred className="pt-[env(safe-area-inset-top)]">
       <NavbarBrand>
-        <NextLink href={email ? "/dashboard" : "/"} className="font-semibold tracking-tight text-foreground">
+        <NextLink href={isLoggedIn ? "/dashboard" : "/"} className="font-semibold tracking-tight text-foreground">
           Ani<span className="text-primary">Sync</span>
         </NextLink>
       </NavbarBrand>
 
-      {email && (
+      {isLoggedIn && (
         <NavbarContent className="hidden gap-6 sm:flex" justify="start">
           {links.map((l) => {
             const active = isNavActive(pathname, l.href);
@@ -82,7 +84,7 @@ export default function NavClient({
           <LanguageSwitch />
         </NavbarItem>
 
-        {email ? (
+        {isLoggedIn ? (
           <NavbarItem>
             <Dropdown placement="bottom-end">
               <DropdownTrigger>
@@ -91,7 +93,7 @@ export default function NavClient({
                   aria-label={t("account")}
                   className="flex h-11 w-11 items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-primary"
                 >
-                  <Avatar size="sm" name={email.charAt(0).toUpperCase()} aria-hidden="true" />
+                  <Avatar size="sm" name={displayName.charAt(0).toUpperCase()} aria-hidden="true" />
                 </button>
               </DropdownTrigger>
               <DropdownMenu
@@ -101,7 +103,7 @@ export default function NavClient({
                   if (key === "logout") void logout();
                 }}
               >
-                <DropdownSection title={email} showDivider>
+                <DropdownSection title={displayName} showDivider>
                   <DropdownItem key="about" startContent={<Info size={16} aria-hidden="true" />}>
                     {t("about")}
                   </DropdownItem>

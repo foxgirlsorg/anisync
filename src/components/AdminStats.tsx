@@ -310,7 +310,12 @@ export default function AdminStats({ stats }: { stats: AdminStatsData }) {
                             {t(`trigger.${failure.trigger === "scheduled" ? "scheduled" : "manual"}`)}
                           </Chip>
                         </div>
-                        <p className="break-all text-sm font-medium">{failure.userEmail}</p>
+                        <p className="break-all text-sm font-medium">
+                          {failure.userLabel}
+                          {!failure.userEmail && (
+                            <span className="ml-2 text-xs font-normal text-default-500">({t("noEmail")})</span>
+                          )}
+                        </p>
                         <p className="break-words text-sm text-danger">
                           {failure.errorMessage ?? t("failures.noMessage")}
                         </p>
