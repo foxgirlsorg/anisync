@@ -2,33 +2,39 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { getLegalDoc, type LegalKind } from "@/content/legal";
 import { isLocale, defaultLocale } from "@/i18n/config";
 
-const FALLBACK_CONTACT_URL = "https://github.com/foxgirlsorg/anisync/issues";
+const DEFAULT_CONTACT_EMAIL = "contact@foxgirls.org";
 
 /** Operator identity comes from the environment, so each self-hosted instance names its own operator. */
 function operatorDetails(fallbackOperator: string) {
   const operator = process.env.LEGAL_OPERATOR_NAME?.trim() || fallbackOperator;
-  const email = process.env.LEGAL_CONTACT_EMAIL?.trim();
-  return { operator, contact: email || FALLBACK_CONTACT_URL, email };
+  const email = process.env.LEGAL_CONTACT_EMAIL?.trim() || DEFAULT_CONTACT_EMAIL;
+  return { operator, contact: email };
 }
 
 function fill(text: string, values: { operator: string; contact: string }) {
   return text.replaceAll("{operator}", values.operator).replaceAll("{contact}", values.contact);
 }
 
-const URL_RE = /(https?:\/\/[^\s)]+?)(?=[.,;]?(?:\s|$))/g;
+const LINK_RE = /(https?:\/\/[^\s)]+?(?=[.,;]?(?:\s|$))|[\w.+-]+@[\w-]+(?:\.[\w-]+)+)/g;
 
-/** Turns plain URLs and the contact address into links. */
+/** Turns plain URLs and email addresses into links. */
 function linkify(text: string) {
-  const parts = text.split(URL_RE);
-  return parts.map((part, i) =>
-    i % 2 === 1 ? (
-      <a key={i} href={part} target="_blank" rel="noopener noreferrer" className="break-all text-primary underline-offset-2 hover:underline">
+  const parts = text.split(LINK_RE);
+  return parts.map((part, i) => {
+    if (i % 2 === 0) return part;
+    if (part.startsWith("http")) {
+      return (
+        <a key={i} href={part} target="_blank" rel="noopener noreferrer" className="break-all text-primary underline-offset-2 hover:underline">
+          {part}
+        </a>
+      );
+    }
+    return (
+      <a key={i} href={`mailto:${part}`} className="text-primary underline-offset-2 hover:underline">
         {part}
       </a>
-    ) : (
-      part
-    ),
-  );
+    );
+  });
 }
 
 export default async function LegalDocument({ kind }: { kind: LegalKind }) {
