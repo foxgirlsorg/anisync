@@ -67,8 +67,12 @@ const paletteAndPageCss = `
     radial-gradient(60% 50% at 90% 100%, color-mix(in oklab, var(--ground-bg) 80%, var(--ground-accent)), transparent 70%),
     var(--ground-bg);
 }
-.hero__art > .ly-piece--main { z-index: 1; top: 16px; width: 540px; max-width: calc(100% - 64px); }
-.hero__art > .ly-piece--note { left: var(--s-6); bottom: var(--s-6); width: 320px; z-index: 2; }
+.hero__art { container-type: inline-size; }
+/* Whatever the width, the window's contents shrink or truncate instead of spilling out of their cards. */
+.d-win, .d-page, .d-svcs, .d-svc, .d-svc__head { min-width: 0; }
+.d-svc { overflow: hidden; }
+.d-svc .a-chip, .d-svc__chip { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@container (max-width: 520px) { .hero__art .d-svcs { grid-template-columns: minmax(0, 1fr); } .hero__art .d-svc:nth-child(n + 3) { display: none; } .hero__art .d-svc__btn { display: none; } }
 .hero__proof { font-size: var(--t-small); color: #c4c4c8; }
 
 /* The app palette, set on the sections that show it. The kit's --fx-* values follow it, so every
@@ -419,11 +423,27 @@ html body main > section.section.g2 > .wrap > .group { display: block; }
 html body main > section.section.g2 .grid:last-child { align-self: auto; flex: none; }
 html body main > section.section.g2 > .wrap > .group > .grid + .grid { margin-top: var(--s-4, 24px); }
 #app.bg-halo { min-height: 0; }
+/* Hero art: the window and the run card stack in normal flow (the card overlaps the window's foot by a fixed
+   amount), so nothing is positioned over or cut by anything else at any width. */
+html body .hero__art {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 0;
+  height: auto; min-height: 0; flex: none; padding: 24px; margin-top: 0;
+}
+html body .hero__art > .ly-piece { position: relative; left: auto; top: auto; right: auto; bottom: auto; }
+html body .hero__art > .ly-piece--main { width: 100%; max-width: 560px; z-index: 1; }
+html body .hero__art > .ly-piece--note { width: min(320px, 100%); margin: -52px 0 0 20px; z-index: 2; }
+html body .hero__art .d-page { padding-bottom: 68px; }
+html body .hero__art .d-svc__btn { display: none; }
+@container (max-width: 520px) { .hero__art .d-nav { gap: 12px; padding: 0 12px; } .hero__art .d-nav__links { gap: 12px; } .hero__art .d-nav__link svg { display: none; } }
+@media (max-width: 639px) { html body .hero__art { padding: 16px; } html body .hero__art .d-page { padding-bottom: 14px; } }
+/* The hero takes the height of its content instead of a whole screen. */
+html body main > .hero { height: auto; min-height: 0; padding-bottom: clamp(48px, 6vw, 96px); }
+html body main > .hero > .wrap { height: auto; display: block; }
+html body main > .hero .hero-text { height: auto; }
 html body main > #app > .wrap > .app.fill { flex: none; min-height: 0; height: auto; }
 html body #app .app > .app__pane > .ui-panel { height: auto; min-height: 520px; }
 @media (max-width: 1023px) {
   html body #app .app > .app__pane > .ui-panel { min-height: 0; }
-  .hero__art > .ly-piece--note { left: var(--s-4); bottom: var(--s-4); width: 272px; }
   .app.ui { grid-template-columns: minmax(0, 1fr); }
   .app > .app__pane--list { max-height: 252px; overflow: hidden; }
   .app > .app__pane--list::after {
@@ -433,7 +453,7 @@ html body #app .app > .app__pane > .ui-panel { height: auto; min-height: 520px; 
   #features .panel { --p-h: 340px; }
 }
 @media (max-width: 639px) {
-  .hero__art > .ly-piece--note { display: none; }
+  html body .hero__art > .ly-piece--note { display: none; }
   .d-nav { gap: 14px; padding: 0 14px; }
   .d-nav__link:not(.is-on) { display: none; }
   .d-page { gap: 12px; padding: 14px; }
@@ -441,7 +461,6 @@ html body #app .app > .app__pane > .ui-panel { height: auto; min-height: 520px; 
   .d-svc { gap: 10px; padding: 12px; }
   .d-svc__head { flex-wrap: wrap; }
   .d-svc__name { font-size: 14px; }
-  .hero__art > .ly-piece--main { left: 12px; width: calc(100% - 24px); max-width: none; }
   .d-svc__btn { display: none; }
   .d-svc__tile, .d-svc__head .a-chip { display: none; }
   .d-svc:nth-child(n + 3) { display: none; }
