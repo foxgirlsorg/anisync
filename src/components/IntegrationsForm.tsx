@@ -17,6 +17,7 @@ type LogtoFlags = {
   logto_silent_login: boolean;
   logto_show_button: boolean;
   logto_allow_register: boolean;
+  logto_trust_email: boolean;
 };
 
 type Settings = {
@@ -40,7 +41,11 @@ const DEFAULT_LOGTO_FLAGS: LogtoFlags = {
   logto_silent_login: true,
   logto_show_button: true,
   logto_allow_register: true,
+  logto_trust_email: false,
 };
+
+/** Outlined inputs: HeroUI's bordered wrapper alone can read as a bottom line next to the others. */
+const OUTLINED_INPUT = { inputWrapper: "border-1 border-default-300" };
 
 type Values = {
   [K in keyof Settings]: string;
@@ -108,8 +113,15 @@ export default function IntegrationsForm() {
         // /api/settings reports unset/secret fields as null; coalesce to ""
         // so re-saving the form doesn't send null back for untouched fields.
         const settings: SettingsResponse = data.settings ?? {};
-        const { aniliberty_enabled, logto_enabled, logto_silent_login, logto_show_button, logto_allow_register, ...rest } =
-          settings;
+        const {
+          aniliberty_enabled,
+          logto_enabled,
+          logto_silent_login,
+          logto_show_button,
+          logto_allow_register,
+          logto_trust_email,
+          ...rest
+        } = settings;
         setValues({
           ...EMPTY,
           ...Object.fromEntries(Object.entries(rest).map(([k, v]) => [k, v ?? ""])),
@@ -120,6 +132,7 @@ export default function IntegrationsForm() {
           logto_silent_login: logto_silent_login ?? DEFAULT_LOGTO_FLAGS.logto_silent_login,
           logto_show_button: logto_show_button ?? DEFAULT_LOGTO_FLAGS.logto_show_button,
           logto_allow_register: logto_allow_register ?? DEFAULT_LOGTO_FLAGS.logto_allow_register,
+          logto_trust_email: logto_trust_email ?? DEFAULT_LOGTO_FLAGS.logto_trust_email,
         });
         setLogtoSecretSet(data.logtoSecretSet === true);
         setLogtoRedirectUri(data.logtoRedirectUri ?? "");
@@ -287,7 +300,6 @@ function LogtoPanel({
   return (
     <div className="flex flex-col gap-4 pt-2">
       <p className="text-sm text-default-500">{t("note")}</p>
-      <p className="text-sm text-default-500">{t("emailTrust")}</p>
 
       <ol className="ml-5 list-decimal text-sm text-default-500">
         <li>{t("step1")}</li>
@@ -331,19 +343,23 @@ function LogtoPanel({
         <Switch isSelected={flags.logto_allow_register} onValueChange={(v) => onFlagChange("logto_allow_register", v)} size="sm">
           {t("allowRegister")}
         </Switch>
+        <Switch isSelected={flags.logto_trust_email} onValueChange={(v) => onFlagChange("logto_trust_email", v)} size="sm">
+          {t("trustEmail")}
+        </Switch>
+        <p className="-mt-2 pl-11 text-xs text-default-500">{t("trustEmailHelp")}</p>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid items-start gap-4 sm:grid-cols-2">
         <Input
           type="url"
           inputMode="url"
           label={t("endpoint")}
           labelPlacement="outside"
           variant="bordered"
+          classNames={OUTLINED_INPUT}
           value={endpoint}
           onValueChange={(v) => onChange("logto_endpoint", v)}
           placeholder="https://your-tenant.logto.app"
-          description={t("endpointHelp")}
           isInvalid={invalid}
           errorMessage={invalid ? t("endpointInvalid") : undefined}
           autoComplete="off"
@@ -353,6 +369,7 @@ function LogtoPanel({
           label={t("appId")}
           labelPlacement="outside"
           variant="bordered"
+          classNames={OUTLINED_INPUT}
           value={appId}
           onValueChange={(v) => onChange("logto_app_id", v)}
           autoComplete="off"
@@ -363,13 +380,17 @@ function LogtoPanel({
           label={t("appSecret")}
           labelPlacement="outside"
           variant="bordered"
+          classNames={OUTLINED_INPUT}
           value={secret}
           onValueChange={onSecretChange}
           placeholder={secretSet ? t("secretKept") : undefined}
-          description={secretSet ? t("secretKeepHelp") : undefined}
           autoComplete="new-password"
           spellCheck="false"
         />
+      </div>
+      <div className="-mt-2 flex flex-col gap-1 text-xs text-default-500">
+        <p>{t("endpointHelp")}</p>
+        {secretSet && <p>{t("secretKeepHelp")}</p>}
       </div>
     </div>
   );
@@ -461,11 +482,12 @@ function ProviderPanel({
         <p className="text-xs text-default-500">{t("redirectHint")}</p>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid items-start gap-4 sm:grid-cols-2">
         <Input
           label={t("clientId")}
           labelPlacement="outside"
           variant="bordered"
+          classNames={OUTLINED_INPUT}
           value={values[keys.id]}
           onValueChange={(v) => onChange(keys.id, v)}
           autoComplete="off"
@@ -476,14 +498,15 @@ function ProviderPanel({
           label={t("clientSecret")}
           labelPlacement="outside"
           variant="bordered"
+          classNames={OUTLINED_INPUT}
           value={values[keys.secret]}
           onValueChange={(v) => onChange(keys.secret, v)}
           placeholder={isConfigured ? t("secretKept") : undefined}
           autoComplete="new-password"
           spellCheck="false"
-          description={isConfigured ? t("secretKeepHelp") : undefined}
         />
       </div>
+      {isConfigured && <p className="-mt-2 text-xs text-default-500">{t("secretKeepHelp")}</p>}
 
       {service === "SHIKIMORI" && (
         <Input

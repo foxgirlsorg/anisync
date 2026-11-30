@@ -53,6 +53,16 @@ export function matchUsersByEmail(users: readonly { id: string; email: string | 
   return users.filter((u) => normalizeEmail(u.email) === target).map((u) => u.id);
 }
 
+/**
+ * What a Logto sign-in does with local accounts whose email matches the identity's email.
+ * "link" attaches Logto to that account, "conflict" refuses (several accounts share the email), "none" treats
+ * the identity as new. Matching only happens when the admin trusts Logto's emails.
+ */
+export function logtoEmailMatchAction(input: { trustEmail: boolean; matchCount: number }): "link" | "conflict" | "none" {
+  if (!input.trustEmail || input.matchCount <= 0) return "none";
+  return input.matchCount > 1 ? "conflict" : "link";
+}
+
 /** Claims read from a Logto ID token or the userinfo response. Every field is optional on the wire. */
 export type LogtoClaims = {
   sub?: unknown;

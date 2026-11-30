@@ -27,6 +27,7 @@ import {
   type LogtoClaims,
   type LogtoIdentity,
   identityFromClaims,
+  logtoEmailMatchAction,
   matchUsersByEmail,
   pkceChallenge,
 } from "@/lib/logtoCore";
@@ -367,9 +368,11 @@ async function withUserinfoFallback(
 /**
  * Logged-out Logto sign-in, in this order:
  * 1. an existing LOGTO connection with this sub signs that user in;
- * 2. else a user whose email matches (trimmed, case-insensitive) gets the LOGTO connection attached;
- * 3. else a new passwordless user is created, unless registration is closed.
- * Logto's email_verified is deliberately not required: the admin chose to trust Logto's email.
+ * 2. else, only when the admin trusts Logto's emails, a user whose email matches (trimmed, case-insensitive) gets
+ *    the LOGTO connection attached;
+ * 3. else a new passwordless user is created, unless registration is closed. If another account already uses the
+ *    email, the new account is created without it.
+ * Logto's email_verified is deliberately not required; trusting the email is the admin's choice.
  */
 async function loginOrRegisterLogto(identity: LogtoIdentity, accessToken: string | null): Promise<string> {
   const profile = logtoProfile(identity);
@@ -377,29 +380,37 @@ async function loginOrRegisterLogto(identity: LogtoIdentity, accessToken: string
   if (owner) return owner.userId;
 
   const tokens: OAuthCredentials = { accessToken: accessToken ?? "", refreshToken: null, expiresAt: null };
+  const settings = await getLogtoSettings();
 
+  // Email users are matched in every case, so a taken email is never stored twice (the column is unique).
+  let matchIds: string[] = [];
   if (identity.email) {
     const candidates = await prisma.user.findMany({
       where: { email: { not: null } },
       select: { id: true, email: true },
     });
-    const matches = matchUsersByEmail(candidates, identity.email);
-    if (matches.length > 1) throw new OAuthFlowError("emailConflict");
-    if (matches.length === 1) {
-      const userId = matches[0];
-      const existing = await prisma.serviceConnection.findUnique({
-        where: { userId_service: { userId, service: "LOGTO" } },
-        select: { externalUserId: true },
-      });
-      // The account already has a different Logto identity linked; never swap it silently.
-      if (existing && existing.externalUserId !== identity.sub) throw new OAuthFlowError("alreadyLinked");
-      await linkToUser(userId, "LOGTO", tokens, profile);
-      return userId;
-    }
+    matchIds = matchUsersByEmail(candidates, identity.email);
   }
 
-  const settings = await getLogtoSettings();
+  // Linking to an existing account by email only happens when the admin trusts Logto's emails.
+  const emailAction = logtoEmailMatchAction({ trustEmail: settings.trustEmail, matchCount: matchIds.length });
+  if (emailAction === "conflict") throw new OAuthFlowError("emailConflict");
+  if (emailAction === "link") {
+    const userId = matchIds[0];
+    const existing = await prisma.serviceConnection.findUnique({
+      where: { userId_service: { userId, service: "LOGTO" } },
+      select: { externalUserId: true },
+    });
+    // The account already has a different Logto identity linked; never swap it silently.
+    if (existing && existing.externalUserId !== identity.sub) throw new OAuthFlowError("alreadyLinked");
+    await linkToUser(userId, "LOGTO", tokens, profile);
+    return userId;
+  }
+
   if (!settings.allowRegister) throw new OAuthFlowError("registrationClosed");
+
+  // An email that another account already uses is not stored on the new account: it becomes a separate account.
+  const storedEmail = identity.email && matchIds.length === 0 ? identity.email : null;
 
   // Count and create in one serializable transaction so two concurrent first sign-ins can't both become admin.
   const user = await prisma.$transaction(
@@ -407,7 +418,7 @@ async function loginOrRegisterLogto(identity: LogtoIdentity, accessToken: string
       const isFirstUser = (await tx.user.count()) === 0;
       const created = await tx.user.create({
         data: {
-          email: identity.email,
+          email: storedEmail,
           passwordHash: null,
           isAdmin: isFirstUser,
           displayName: importableDisplayName(null, profile),

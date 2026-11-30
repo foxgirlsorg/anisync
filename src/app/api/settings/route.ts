@@ -34,6 +34,7 @@ export async function GET() {
         logto_silent_login: settings[SETTINGS_KEYS.LOGTO_SILENT_LOGIN] !== "false",
         logto_show_button: settings[SETTINGS_KEYS.LOGTO_SHOW_BUTTON] !== "false",
         logto_allow_register: settings[SETTINGS_KEYS.LOGTO_ALLOW_REGISTER] !== "false",
+        logto_trust_email: settings[SETTINGS_KEYS.LOGTO_TRUST_EMAIL] === "true",
       },
       configured: {
         mal: Boolean(settings[SETTINGS_KEYS.MAL_CLIENT_ID] && settings[SETTINGS_KEYS.MAL_CLIENT_SECRET]),
@@ -79,6 +80,7 @@ const schema = z.object({
   logto_silent_login: z.boolean().optional(),
   logto_show_button: z.boolean().optional(),
   logto_allow_register: z.boolean().optional(),
+  logto_trust_email: z.boolean().optional(),
   aniliberty_api_base: z
     .string()
     .trim()
@@ -108,6 +110,7 @@ export async function PUT(req: NextRequest) {
       logto_silent_login,
       logto_show_button,
       logto_allow_register,
+      logto_trust_email,
       ...body
     } = schema.parse(await req.json());
     const values = Object.fromEntries(Object.entries(body).filter(([, v]) => v !== undefined && v !== "")) as Record<
@@ -131,6 +134,7 @@ export async function PUT(req: NextRequest) {
     if (logto_silent_login !== undefined) values[SETTINGS_KEYS.LOGTO_SILENT_LOGIN] = String(logto_silent_login);
     if (logto_show_button !== undefined) values[SETTINGS_KEYS.LOGTO_SHOW_BUTTON] = String(logto_show_button);
     if (logto_allow_register !== undefined) values[SETTINGS_KEYS.LOGTO_ALLOW_REGISTER] = String(logto_allow_register);
+    if (logto_trust_email !== undefined) values[SETTINGS_KEYS.LOGTO_TRUST_EMAIL] = String(logto_trust_email);
     if (logto_endpoint) values[SETTINGS_KEYS.LOGTO_ENDPOINT] = normalizeLogtoEndpoint(logto_endpoint) ?? logto_endpoint;
     if (logto_app_id) values[SETTINGS_KEYS.LOGTO_APP_ID] = logto_app_id;
     if (logto_app_secret) values[SETTINGS_KEYS.LOGTO_APP_SECRET] = logto_app_secret;

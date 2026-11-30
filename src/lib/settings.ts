@@ -103,6 +103,8 @@ export type LogtoSettings = {
   silentLogin: boolean;
   showButton: boolean;
   allowRegister: boolean;
+  /** Link a Logto sign-in to an existing account with the same email. Off unless the admin enables it. */
+  trustEmail: boolean;
 };
 
 /** Admin Logto settings. Defaults: silent login, the button and registration on; Logto itself off until enabled. */
@@ -115,6 +117,7 @@ export async function getLogtoSettings(): Promise<LogtoSettings> {
     SETTINGS_KEYS.LOGTO_SILENT_LOGIN,
     SETTINGS_KEYS.LOGTO_SHOW_BUTTON,
     SETTINGS_KEYS.LOGTO_ALLOW_REGISTER,
+    SETTINGS_KEYS.LOGTO_TRUST_EMAIL,
   ]);
   return {
     enabled: s[SETTINGS_KEYS.LOGTO_ENABLED] === "true",
@@ -124,6 +127,7 @@ export async function getLogtoSettings(): Promise<LogtoSettings> {
     silentLogin: s[SETTINGS_KEYS.LOGTO_SILENT_LOGIN] !== "false",
     showButton: s[SETTINGS_KEYS.LOGTO_SHOW_BUTTON] !== "false",
     allowRegister: s[SETTINGS_KEYS.LOGTO_ALLOW_REGISTER] !== "false",
+    trustEmail: s[SETTINGS_KEYS.LOGTO_TRUST_EMAIL] === "true",
   };
 }
 

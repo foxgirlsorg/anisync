@@ -64,6 +64,7 @@ export const SETTINGS_KEYS = {
   LOGTO_SILENT_LOGIN: "logto_silent_login",
   LOGTO_SHOW_BUTTON: "logto_show_button",
   LOGTO_ALLOW_REGISTER: "logto_allow_register",
+  LOGTO_TRUST_EMAIL: "logto_trust_email",
 } as const;
 
 export const SESSION_COOKIE = "anisync_session";

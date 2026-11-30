@@ -8,6 +8,7 @@ import {
   createPkceVerifier,
   identityFromClaims,
   isSilentLoginError,
+  logtoEmailMatchAction,
   matchUsersByEmail,
   normalizeEmail,
   normalizeLogtoEndpoint,
@@ -36,6 +37,14 @@ test("matchUsersByEmail finds stored emails regardless of case and padding", () 
   assert.deepEqual(matchUsersByEmail(users, "anna@EXAMPLE.com"), ["u1"]);
   assert.deepEqual(matchUsersByEmail(users, "  OTHER@example.com"), ["u2"]);
   assert.deepEqual(matchUsersByEmail(users, "nobody@example.com"), []);
+});
+
+test("logtoEmailMatchAction links only when trusted and exactly one account matches", () => {
+  assert.equal(logtoEmailMatchAction({ trustEmail: false, matchCount: 1 }), "none");
+  assert.equal(logtoEmailMatchAction({ trustEmail: false, matchCount: 2 }), "none");
+  assert.equal(logtoEmailMatchAction({ trustEmail: true, matchCount: 0 }), "none");
+  assert.equal(logtoEmailMatchAction({ trustEmail: true, matchCount: 1 }), "link");
+  assert.equal(logtoEmailMatchAction({ trustEmail: true, matchCount: 2 }), "conflict");
 });
 
 test("matchUsersByEmail returns every match so the caller can refuse ambiguous ones", () => {

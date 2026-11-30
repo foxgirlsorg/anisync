@@ -267,28 +267,33 @@ export default function SmtpForm() {
                   <h3 className="text-sm font-medium">{t("testTitle")}</h3>
                   <p className="text-xs text-default-500">{t("testHelp")}</p>
                 </div>
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-                  <Input
-                    type="email"
-                    label={t("testTo")}
-                    labelPlacement="outside"
-                    variant="bordered"
-                    value={testTo}
-                    onValueChange={setTestTo}
-                    placeholder="you@example.com"
-                    description={t("testToHelp")}
-                    autoComplete="off"
-                    className="sm:max-w-sm"
-                  />
-                  <Button
-                    variant="bordered"
-                    isLoading={testing}
-                    isDisabled={testing || !configured}
-                    startContent={!testing && <Send size={16} strokeWidth={1.75} aria-hidden="true" />}
-                    onPress={sendTest}
-                  >
-                    {testing ? t("testSending") : t("testButton")}
-                  </Button>
+                <div className="flex flex-col gap-3">
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+                    <Input
+                      type="email"
+                      label={t("testTo")}
+                      labelPlacement="outside"
+                      variant="bordered"
+                      size="md"
+                      value={testTo}
+                      onValueChange={setTestTo}
+                      placeholder="you@example.com"
+                      autoComplete="off"
+                      className="sm:max-w-sm"
+                    />
+                    <Button
+                      size="md"
+                      variant="bordered"
+                      className="h-10 sm:shrink-0"
+                      isLoading={testing}
+                      isDisabled={testing || !configured}
+                      startContent={!testing && <Send size={16} strokeWidth={1.75} aria-hidden="true" />}
+                      onPress={sendTest}
+                    >
+                      {testing ? t("testSending") : t("testButton")}
+                    </Button>
+                  </div>
+                  <p className="text-xs text-default-500">{t("testToHelp")}</p>
                 </div>
               </div>
             </>
