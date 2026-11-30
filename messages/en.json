@@ -146,7 +146,33 @@
       "failedFallback": "Sync failed"
     },
     "lastLoginMethod": "This is your only way to sign in. Set a password or connect another account first.",
-    "connectAniliberty": "Connect (coming soon)"
+    "aniliberty": {
+      "title": "Connect AniLiberty",
+      "intro": "AniLiberty has no third-party sign-in, so you link this app with a one-time code. We never see your password.",
+      "start": "Start",
+      "starting": "Getting a code…",
+      "codeTitle": "Enter the code on AniLiberty",
+      "codeHelp": "Open AniLiberty, sign in, and type this code on its device-link page.",
+      "codeLabel": "One-time code",
+      "copy": "Copy code",
+      "copied": "Copied",
+      "copyFailed": "Couldn’t copy the code. Select it and copy it by hand.",
+      "openSite": "Open aniliberty.top",
+      "newTab": "(opens in a new tab)",
+      "expiresIn": "Code expires in {time}",
+      "waiting": "Waiting for you to enter the code…",
+      "connectedToast": "AniLiberty connected",
+      "getNewCode": "Get a new code",
+      "tryAgain": "Try again",
+      "cancel": "Cancel",
+      "close": "Close",
+      "errors": {
+        "alreadyLinked": "This AniLiberty account is already linked to another AniSync user.",
+        "expired": "This code has expired. Get a new code to try again.",
+        "notEnabled": "Linking AniLiberty is turned off. Ask an admin to enable it.",
+        "generic": "Something went wrong. Check your connection and try again."
+      }
+    }
   },
   "sync": {
     "title": "Sync settings",

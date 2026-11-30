@@ -23,6 +23,7 @@ import {
 } from "@heroui/react";
 import { Cable, History, Link2, Plug, RefreshCw, Settings, Unplug } from "lucide-react";
 import { SERVICES, SERVICE_INITIALS, SERVICE_LABELS, ServiceId } from "@/lib/constants";
+import AnilibertyConnectModal from "@/components/AnilibertyConnectModal";
 
 type Props = {
   email: string | null;
@@ -50,6 +51,7 @@ export default function DashboardClient({
   const [syncing, setSyncing] = useState(false);
   const [pendingDisconnect, setPendingDisconnect] = useState<ServiceId | null>(null);
   const confirm = useDisclosure();
+  const aniliberty = useDisclosure();
 
   const connectedByService = new Map(connections.map((c) => [c.service, c]));
   const hasConnections = connections.length > 0;
@@ -219,14 +221,14 @@ export default function DashboardClient({
                       {t("services.disconnect")}
                     </Button>
                   ) : service === "ANILIBERTY" ? (
-                    // Device-code (OTP) connect flow is not implemented yet; no OAuth link for this service.
+                    // AniLiberty has no OAuth: connecting uses a one-time code in a modal.
                     <Button
+                      color="primary"
                       fullWidth
-                      variant="flat"
-                      isDisabled
                       startContent={<Plug size={16} strokeWidth={1.75} aria-hidden="true" />}
+                      onPress={aniliberty.onOpen}
                     >
-                      {t("connectAniliberty")}
+                      {t("services.connect")}
                     </Button>
                   ) : (
                     <Button
@@ -292,6 +294,8 @@ export default function DashboardClient({
           </CardFooter>
         </Card>
       </section>
+
+      <AnilibertyConnectModal isOpen={aniliberty.isOpen} onOpenChange={aniliberty.onOpenChange} />
 
       <Modal isOpen={confirm.isOpen} onOpenChange={confirm.onOpenChange} placement="center" backdrop="blur">
         <ModalContent>
