@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import Nav from "@/components/Nav";
+import { Providers } from "./providers";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -21,15 +22,18 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
+  viewportFit: "cover",
   themeColor: "#161616",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`} data-theme="dark">
-      <body className="relative min-h-full flex flex-col">
-        <Nav />
-        <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6">{children}</main>
+    <html lang="en" className={`dark ${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
+      <body className="relative min-h-full flex flex-col bg-background text-foreground">
+        <Providers>
+          <Nav />
+          <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6">{children}</main>
+        </Providers>
       </body>
     </html>
   );
