@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/db";
-import { SETTINGS_KEYS } from "@/lib/constants";
+import { SERVICES, ServiceId, SETTINGS_KEYS } from "@/lib/constants";
 
 export async function getSetting(key: string): Promise<string | null> {
   const row = await prisma.appSetting.findUnique({ where: { key } });
@@ -57,6 +57,21 @@ export async function getShikimoriCredentials(): Promise<(ProviderCredentials & 
     clientSecret: s[SETTINGS_KEYS.SHIKIMORI_CLIENT_SECRET]!,
     appName: s[SETTINGS_KEYS.SHIKIMORI_APP_NAME] || "AniSync",
   };
+}
+
+/** Services whose client credentials are present, in SERVICES order. Ids only, never secrets. */
+export async function configuredServices(): Promise<ServiceId[]> {
+  const [mal, anilist, shikimori] = await Promise.all([
+    getMalCredentials(),
+    getAnilistCredentials(),
+    getShikimoriCredentials(),
+  ]);
+  const configured: Record<ServiceId, boolean> = {
+    MAL: mal !== null,
+    ANILIST: anilist !== null,
+    SHIKIMORI: shikimori !== null,
+  };
+  return SERVICES.filter((s) => configured[s]);
 }
 
 export function appUrl() {
