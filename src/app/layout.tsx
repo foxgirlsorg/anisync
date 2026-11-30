@@ -33,12 +33,15 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   const messages = await getMessages();
 
   return (
-    <html lang={locale} className={`dark ${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
+    <html
+      lang={locale}
+      className={`dark ${geistSans.variable} ${geistMono.variable} h-full scroll-pb-[calc(4rem+env(safe-area-inset-bottom))] antialiased sm:scroll-pb-0`}
+    >
       <body className="relative min-h-full flex flex-col bg-background text-foreground">
         <NextIntlClientProvider locale={locale} messages={messages}>
           <Providers>
             <Nav />
-            <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6">{children}</main>
+            <main className="mx-auto w-full max-w-5xl flex-1 px-4 pt-6 pb-24 sm:pb-6">{children}</main>
           </Providers>
         </NextIntlClientProvider>
       </body>

@@ -1,82 +1,152 @@
 "use client";
 
-import Link from "next/link";
+import NextLink from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useState } from "react";
+import { useTranslations } from "next-intl";
+import {
+  Avatar,
+  Button,
+  Dropdown,
+  DropdownItem,
+  DropdownMenu,
+  DropdownSection,
+  DropdownTrigger,
+  Link,
+  Navbar,
+  NavbarBrand,
+  NavbarContent,
+  NavbarItem,
+} from "@heroui/react";
+import { History, Info, LayoutDashboard, LogIn, LogOut, RefreshCw, ShieldCheck, UserPlus, type LucideIcon } from "lucide-react";
+import LanguageSwitch from "@/components/LanguageSwitch";
+
+export type NavLinkKey = "dashboard" | "sync" | "history" | "admin";
+export type NavLinkItem = { href: string; key: NavLinkKey };
+
+export const navIcons: Record<NavLinkKey, LucideIcon> = {
+  dashboard: LayoutDashboard,
+  sync: RefreshCw,
+  history: History,
+  admin: ShieldCheck,
+};
+
+/** Dashboard matches only itself; every other link also matches its sub-pages. */
+export function isNavActive(pathname: string, href: string) {
+  return href === "/dashboard" ? pathname === href : pathname.startsWith(href);
+}
 
 export default function NavClient({
   links,
-  loggedIn,
   email,
 }: {
-  links: { href: string; label: string }[];
-  loggedIn: boolean;
-  email?: string;
+  links: NavLinkItem[];
+  email: string | null;
 }) {
-  const [open, setOpen] = useState(false);
+  const t = useTranslations("nav");
   const pathname = usePathname();
   const router = useRouter();
 
   async function logout() {
     await fetch("/api/auth/logout", { method: "POST" });
-    setOpen(false);
     router.push("/login");
     router.refresh();
   }
 
-  if (!loggedIn) {
-    return (
-      <div className="flex items-center gap-4 text-sm">
-        <Link href="/login" className="text-default-500 hover:text-foreground">
-          Log in
-        </Link>
-        <Link href="/register" className="rounded-md bg-primary px-3 py-1.5 font-medium text-primary-foreground">
-          Register
-        </Link>
-      </div>
-    );
-  }
-
   return (
-    <>
-      <nav className="hidden items-center gap-5 text-sm sm:flex">
-        {links.map((l) => (
-          <Link
-            key={l.href}
-            href={l.href}
-            className={pathname === l.href ? "text-foreground" : "text-default-500 hover:text-foreground"}
-          >
-            {l.label}
-          </Link>
-        ))}
-        <button onClick={logout} className="text-default-500 hover:text-danger">
-          Log out
-        </button>
-      </nav>
-      <button
-        aria-label="Menu"
-        className="flex flex-col gap-1.5 sm:hidden"
-        onClick={() => setOpen((o) => !o)}
-      >
-        <span className="block h-0.5 w-5 bg-foreground" />
-        <span className="block h-0.5 w-5 bg-foreground" />
-        <span className="block h-0.5 w-5 bg-foreground" />
-      </button>
-      {open && (
-        <div className="absolute inset-x-0 top-14 border-b border-divider bg-background p-4 sm:hidden">
-          <nav className="flex flex-col gap-3 text-sm">
-            {links.map((l) => (
-              <Link key={l.href} href={l.href} onClick={() => setOpen(false)}>
-                {l.label}
-              </Link>
-            ))}
-            <div className="mt-2 border-t border-divider pt-3 text-xs text-default-500">{email}</div>
-            <button onClick={logout} className="text-left text-danger">
-              Log out
-            </button>
-          </nav>
-        </div>
+    <Navbar maxWidth="lg" position="sticky" isBordered isBlurred className="pt-[env(safe-area-inset-top)]">
+      <NavbarBrand>
+        <NextLink href={email ? "/dashboard" : "/"} className="font-semibold tracking-tight text-foreground">
+          Ani<span className="text-primary">Sync</span>
+        </NextLink>
+      </NavbarBrand>
+
+      {email && (
+        <NavbarContent className="hidden gap-6 sm:flex" justify="start">
+          {links.map((l) => {
+            const active = isNavActive(pathname, l.href);
+            const Icon = navIcons[l.key];
+            return (
+              <NavbarItem key={l.href} isActive={active}>
+                <Link as={NextLink} href={l.href} aria-current={active ? "page" : undefined} size="sm" className="gap-1.5">
+                  <Icon size={16} strokeWidth={1.75} aria-hidden="true" />
+                  {t(l.key)}
+                </Link>
+              </NavbarItem>
+            );
+          })}
+        </NavbarContent>
       )}
-    </>
+
+      <NavbarContent justify="end" className="gap-2 sm:gap-3">
+        <NavbarItem>
+          <LanguageSwitch />
+        </NavbarItem>
+
+        {email ? (
+          <NavbarItem>
+            <Dropdown placement="bottom-end">
+              <DropdownTrigger>
+                <button
+                  type="button"
+                  aria-label={t("account")}
+                  className="flex h-11 w-11 items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                >
+                  <Avatar size="sm" name={email.charAt(0).toUpperCase()} aria-hidden="true" />
+                </button>
+              </DropdownTrigger>
+              <DropdownMenu
+                aria-label={t("account")}
+                onAction={(key) => {
+                  if (key === "about") router.push("/about");
+                  if (key === "logout") void logout();
+                }}
+              >
+                <DropdownSection title={email} showDivider>
+                  <DropdownItem key="about" startContent={<Info size={16} aria-hidden="true" />}>
+                    {t("about")}
+                  </DropdownItem>
+                </DropdownSection>
+                <DropdownSection>
+                  <DropdownItem
+                    key="logout"
+                    color="danger"
+                    className="text-danger"
+                    startContent={<LogOut size={16} aria-hidden="true" />}
+                  >
+                    {t("logout")}
+                  </DropdownItem>
+                </DropdownSection>
+              </DropdownMenu>
+            </Dropdown>
+          </NavbarItem>
+        ) : (
+          <>
+            <NavbarItem className="hidden sm:flex">
+              <Link as={NextLink} href="/about" size="sm" color="foreground">
+                {t("about")}
+              </Link>
+            </NavbarItem>
+            <NavbarItem>
+              <Link as={NextLink} href="/login" size="sm" color="foreground" className="gap-1.5">
+                <LogIn size={16} strokeWidth={1.75} aria-hidden="true" className="hidden sm:block" />
+                {t("login")}
+              </Link>
+            </NavbarItem>
+            <NavbarItem>
+              <Button
+                as={NextLink}
+                href="/register"
+                color="primary"
+                size="sm"
+                className="font-medium"
+                startContent={<UserPlus size={16} strokeWidth={1.75} aria-hidden="true" className="hidden sm:block" />}
+              >
+                {t("register")}
+              </Button>
+            </NavbarItem>
+          </>
+        )}
+      </NavbarContent>
+    </Navbar>
   );
 }

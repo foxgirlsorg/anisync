@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { Button, Dropdown, DropdownItem, DropdownMenu, DropdownTrigger } from "@heroui/react";
+import { Languages } from "lucide-react";
 import { localeLabels, locales, type Locale } from "@/i18n/config";
 
 export default function LanguageSwitch() {
@@ -30,8 +31,15 @@ export default function LanguageSwitch() {
   return (
     <Dropdown>
       <DropdownTrigger>
-        <Button size="sm" variant="light" isLoading={pending} aria-label={t("language")}>
-          {localeLabels[current]}
+        <Button
+          size="sm"
+          variant="light"
+          isLoading={pending}
+          aria-label={t("language")}
+          className="min-h-11 min-w-11 sm:min-h-8 sm:min-w-0"
+          startContent={<Languages size={16} strokeWidth={1.75} aria-hidden="true" />}
+        >
+          <span className="hidden sm:inline">{localeLabels[current]}</span>
         </Button>
       </DropdownTrigger>
       <DropdownMenu

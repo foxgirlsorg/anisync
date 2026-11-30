@@ -1,27 +1,23 @@
-import Link from "next/link";
 import { getCurrentUser } from "@/lib/auth";
-import NavClient from "@/components/NavClient";
+import NavClient, { type NavLinkItem } from "@/components/NavClient";
+import BottomTabs from "@/components/BottomTabs";
 
 export default async function Nav() {
   const user = await getCurrentUser();
 
-  const links = user
+  const links: NavLinkItem[] = user
     ? [
-        { href: "/dashboard", label: "Dashboard" },
-        { href: "/dashboard/sync", label: "Sync settings" },
-        { href: "/dashboard/history", label: "History" },
-        ...(user.isAdmin ? [{ href: "/admin", label: "Admin" }] : []),
+        { href: "/dashboard", key: "dashboard" },
+        { href: "/dashboard/sync", key: "sync" },
+        { href: "/dashboard/history", key: "history" },
+        ...(user.isAdmin ? [{ href: "/admin", key: "admin" as const }] : []),
       ]
     : [];
 
   return (
-    <header className="sticky top-0 z-20 border-b border-divider bg-background/95 backdrop-blur">
-      <div className="mx-auto flex h-14 max-w-5xl items-center justify-between px-4">
-        <Link href={user ? "/dashboard" : "/"} className="font-semibold tracking-tight">
-          Ani<span className="text-primary">Sync</span>
-        </Link>
-        <NavClient links={links} loggedIn={Boolean(user)} email={user?.email} />
-      </div>
-    </header>
+    <>
+      <NavClient links={links} email={user?.email ?? null} />
+      {user && <BottomTabs links={links} />}
+    </>
   );
 }
