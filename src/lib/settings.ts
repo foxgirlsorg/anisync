@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/db";
 import { OAUTH_LOGIN_SERVICES, SERVICES, ServiceId, SETTINGS_KEYS } from "@/lib/constants";
+import { type SmtpConfig, smtpConfigFromValues } from "@/lib/smtpSettings";
 
 export async function getSetting(key: string): Promise<string | null> {
   const row = await prisma.appSetting.findUnique({ where: { key } });
@@ -57,6 +58,19 @@ export async function getShikimoriCredentials(): Promise<(ProviderCredentials & 
     clientSecret: s[SETTINGS_KEYS.SHIKIMORI_CLIENT_SECRET]!,
     appName: s[SETTINGS_KEYS.SHIKIMORI_APP_NAME] || "AniSync",
   };
+}
+
+/** SMTP transport settings, or null when no usable host/port/From is stored. The password is included, so never send this to a client. */
+export async function getSmtpConfig(): Promise<SmtpConfig | null> {
+  const s = await getSettings([
+    SETTINGS_KEYS.SMTP_HOST,
+    SETTINGS_KEYS.SMTP_PORT,
+    SETTINGS_KEYS.SMTP_SECURE,
+    SETTINGS_KEYS.SMTP_USER,
+    SETTINGS_KEYS.SMTP_PASSWORD,
+    SETTINGS_KEYS.SMTP_FROM,
+  ]);
+  return smtpConfigFromValues(s);
 }
 
 export const ANILIBERTY_DEFAULT_API_BASE = "https://aniliberty.top/api/v1";

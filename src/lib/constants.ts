@@ -40,6 +40,12 @@ export const SETTINGS_KEYS = {
   AUTO_DETECT_LOCALE: "auto_detect_locale",
   ANILIBERTY_ENABLED: "aniliberty_enabled",
   ANILIBERTY_API_BASE: "aniliberty_api_base",
+  SMTP_HOST: "smtp_host",
+  SMTP_PORT: "smtp_port",
+  SMTP_SECURE: "smtp_secure",
+  SMTP_USER: "smtp_user",
+  SMTP_PASSWORD: "smtp_password",
+  SMTP_FROM: "smtp_from",
 } as const;
 
 export const SESSION_COOKIE = "anisync_session";
