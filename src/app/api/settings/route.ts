@@ -20,7 +20,12 @@ export async function GET() {
       ])
     );
     return NextResponse.json({
-      settings: redacted,
+      settings: {
+        ...redacted,
+        // Enabled unless explicitly "false"; base is '' when unset (the default is applied server-side).
+        aniliberty_enabled: settings[SETTINGS_KEYS.ANILIBERTY_ENABLED] !== "false",
+        aniliberty_api_base: settings[SETTINGS_KEYS.ANILIBERTY_API_BASE] ?? "",
+      },
       configured: {
         mal: Boolean(settings[SETTINGS_KEYS.MAL_CLIENT_ID] && settings[SETTINGS_KEYS.MAL_CLIENT_SECRET]),
         anilist: Boolean(settings[SETTINGS_KEYS.ANILIST_CLIENT_ID] && settings[SETTINGS_KEYS.ANILIST_CLIENT_SECRET]),
@@ -53,7 +58,9 @@ const schema = z.object({
 export async function PUT(req: NextRequest) {
   try {
     await requireAdmin();
-    const { default_locale, auto_detect_locale, aniliberty_enabled, ...body } = schema.parse(await req.json());
+    const { default_locale, auto_detect_locale, aniliberty_enabled, aniliberty_api_base, ...body } = schema.parse(
+      await req.json()
+    );
     const values = Object.fromEntries(Object.entries(body).filter(([, v]) => v !== undefined && v !== "")) as Record<
       string,
       string
@@ -61,6 +68,8 @@ export async function PUT(req: NextRequest) {
     if (default_locale !== undefined) values[SETTINGS_KEYS.DEFAULT_LOCALE] = default_locale;
     if (auto_detect_locale !== undefined) values[SETTINGS_KEYS.AUTO_DETECT_LOCALE] = String(auto_detect_locale);
     if (aniliberty_enabled !== undefined) values[SETTINGS_KEYS.ANILIBERTY_ENABLED] = String(aniliberty_enabled);
+    // Empty clears the override (getAnilibertyConfig falls back to the default base).
+    if (aniliberty_api_base !== undefined) values[SETTINGS_KEYS.ANILIBERTY_API_BASE] = aniliberty_api_base;
     if (Object.keys(values).length > 0) await setSettings(values);
     return NextResponse.json({ ok: true });
   } catch (err) {
