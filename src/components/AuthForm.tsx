@@ -7,10 +7,10 @@ import { useTranslations } from "next-intl";
 import { Alert, Button, Card, CardBody, CardFooter, CardHeader, Divider, Form, Input, Link } from "@heroui/react";
 import { Eye, EyeOff, Lock, LogIn, Mail, UserPlus } from "lucide-react";
 import { SERVICE_INITIALS, SERVICE_LABELS, ServiceId } from "@/lib/constants";
+import { knownOAuthErrorCode } from "@/lib/oauthErrors";
 
 const MIN_PASSWORD_LENGTH = 8;
 
-const OAUTH_ERROR_CODES = ["alreadyLinked", "stateInvalid", "denied", "notConfigured", "generic"] as const;
 
 function ResetSuccessNotice() {
   const t = useTranslations("auth");
@@ -23,9 +23,7 @@ function OAuthErrorNotice() {
   const t = useTranslations("auth");
   const searchParams = useSearchParams();
   if (searchParams.get("oauth") !== "error") return null;
-  const code = searchParams.get("code") ?? "";
-  const key = OAUTH_ERROR_CODES.includes(code as (typeof OAUTH_ERROR_CODES)[number]) ? code : "generic";
-  return <Alert color="danger" variant="flat" title={t(`oauthError.${key}`)} />;
+  return <Alert color="danger" variant="flat" title={t(`oauthError.${knownOAuthErrorCode(searchParams.get("code"))}`)} />;
 }
 
 export default function AuthForm({
@@ -223,7 +221,9 @@ export default function AuthForm({
                   </Button>
                 ))}
               </div>
-              {isRegister && <p className="text-center text-xs text-default-500">{t("register.providerHint")}</p>}
+              {isRegister && providers.some((s) => s !== "LOGTO") && (
+                <p className="text-center text-xs text-default-500">{t("register.providerHint")}</p>
+              )}
             </div>
           )}
         </CardBody>

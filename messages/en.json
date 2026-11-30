@@ -94,7 +94,9 @@
       "stateInvalid": "This sign-in expired or was started in another session. Please try again.",
       "denied": "Access was denied by the provider.",
       "notConfigured": "This service isn't configured yet. Ask an admin to set it up.",
-      "generic": "Sign-in with the service failed. Please try again."
+      "generic": "Sign-in with the service failed. Please try again.",
+      "registrationClosed": "New accounts can't be created with Logto right now. Ask an admin for access.",
+      "emailConflict": "More than one AniSync account uses this email. Log in with your password, or ask an admin to fix it."
     },
     "reset": {
       "success": "Your password was changed. Log in with your new password.",
@@ -143,7 +145,9 @@
         "denied": "Access was denied by the provider.",
         "generic": "Something went wrong. Please try again.",
         "alreadyLinked": "This account is already linked to another AniSync user.",
-        "notConfigured": "This service isn't configured yet. Ask an admin to set it up."
+        "notConfigured": "This service isn't configured yet. Ask an admin to set it up.",
+        "registrationClosed": "New accounts can't be created with Logto right now.",
+        "emailConflict": "More than one AniSync account uses this email."
       }
     },
     "services": {
@@ -414,6 +418,26 @@
         "apiBase": "API base URL",
         "apiBaseHelp": "Only needed if you use a mirror. Leave empty for the default.",
         "apiBaseInvalid": "Enter an https URL."
+      },
+      "logto": {
+        "note": "Users sign in with their Logto account. Logto is for sign-in only: it never syncs lists.",
+        "emailTrust": "Email matches are trusted: a Logto login is linked to the existing account with the same email.",
+        "step1": "In Logto, create an application of type \"Traditional web\".",
+        "step2": "Register the redirect URI below as a redirect URI of that application, then paste its endpoint, App ID and secret here.",
+        "redirectUri": "Redirect URI",
+        "redirectHint": "Add this exact URL to the application's redirect URIs in Logto.",
+        "enable": "Enable Logto sign-in",
+        "silentLogin": "Sign in silently when a Logto session exists",
+        "silentLoginHelp": "Visitors who are already signed in to Logto are logged in without seeing a form.",
+        "showButton": "Show the \"Continue with Logto\" button",
+        "allowRegister": "Allow new accounts from Logto",
+        "endpoint": "Logto endpoint",
+        "endpointHelp": "Your Logto tenant URL, for example https://your-tenant.logto.app",
+        "endpointInvalid": "Enter an https URL.",
+        "appId": "App ID",
+        "appSecret": "App secret",
+        "secretKept": "•••••••• (unchanged)",
+        "secretKeepHelp": "Leave empty to keep the stored secret."
       }
     },
     "noEmail": "No email",

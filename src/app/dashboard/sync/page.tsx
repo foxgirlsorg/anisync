@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-import { SERVICES } from "@/lib/constants";
+import { SYNC_SERVICES } from "@/lib/constants";
 import SyncConfigForm from "@/components/SyncConfigForm";
 
 export default async function SyncSettingsPage() {
@@ -21,7 +21,7 @@ export default async function SyncSettingsPage() {
   const connectedServices = new Set(connections.map((c) => c.service));
   const destinationsByService = new Map(config.destinations.map((d) => [d.service, d]));
 
-  const destinations = SERVICES.filter((s) => connectedServices.has(s)).map((service) => {
+  const destinations = SYNC_SERVICES.filter((s) => connectedServices.has(s)).map((service) => {
     const existing = destinationsByService.get(service);
     return {
       service,

@@ -24,6 +24,7 @@ import {
 import { Cable, History, Link2, Plug, RefreshCw, Settings, Unplug } from "lucide-react";
 import { SERVICES, SERVICE_INITIALS, SERVICE_LABELS, ServiceId } from "@/lib/constants";
 import AnilibertyConnectModal from "@/components/AnilibertyConnectModal";
+import { knownOAuthErrorCode, type KnownOAuthErrorCode } from "@/lib/oauthErrors";
 
 type Props = {
   email: string | null;
@@ -34,8 +35,7 @@ type Props = {
   callbackNotice: { status: "connected" | "error"; service?: string; code?: string } | null;
 };
 
-const NOTICE_CODES = ["stateInvalid", "denied", "alreadyLinked", "notConfigured", "generic"] as const;
-type NoticeCode = (typeof NOTICE_CODES)[number];
+type NoticeCode = KnownOAuthErrorCode;
 
 export default function DashboardClient({
   email,
@@ -59,9 +59,7 @@ export default function DashboardClient({
     ? (SERVICE_LABELS[callbackNotice.service as ServiceId] ?? callbackNotice.service ?? "")
     : "";
 
-  const noticeCode: NoticeCode = NOTICE_CODES.includes(callbackNotice?.code as NoticeCode)
-    ? (callbackNotice?.code as NoticeCode)
-    : "generic";
+  const noticeCode: NoticeCode = knownOAuthErrorCode(callbackNotice?.code);
   const noticeReason = t(`notice.reasons.${noticeCode}`);
 
   function askDisconnect(service: ServiceId) {

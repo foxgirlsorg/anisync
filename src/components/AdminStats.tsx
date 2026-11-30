@@ -23,7 +23,7 @@ import {
   UserPlus,
   Users,
 } from "lucide-react";
-import { SERVICE_INITIALS, SERVICE_LABELS, SERVICES } from "@/lib/constants";
+import { SERVICE_INITIALS, SERVICE_LABELS, SYNC_SERVICES } from "@/lib/constants";
 import type { AdminStats as AdminStatsData, DayCount, SignupPeriod, WeekCount } from "@/lib/adminStats";
 
 const ENTRY_KEYS = [
@@ -213,7 +213,7 @@ export default function AdminStats({ stats }: { stats: AdminStatsData }) {
                     <p className="text-sm text-default-500">{t("registrations.noProviders")}</p>
                   ) : (
                     <div className="flex flex-wrap gap-2">
-                      {SERVICES.filter((s) => (reg.providerServices[s] ?? 0) > 0).map((s) => (
+                      {SYNC_SERVICES.filter((s) => (reg.providerServices[s] ?? 0) > 0).map((s) => (
                         <Chip key={s} size="sm" variant="flat" startContent={<span aria-hidden="true" className="text-xs font-semibold">{SERVICE_INITIALS[s]}</span>}>
                           {SERVICE_LABELS[s]} <span className="tabular-nums">{reg.providerServices[s]}</span>
                         </Chip>
@@ -261,7 +261,7 @@ export default function AdminStats({ stats }: { stats: AdminStatsData }) {
       <section aria-labelledby="admin-services-heading" className="flex flex-col gap-3">
         <SectionTitle id="admin-services-heading" icon={Plug} title={t("services.title")} />
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {SERVICES.map((service) => {
+          {SYNC_SERVICES.map((service) => {
             const name = SERVICE_LABELS[service];
             const dest = entries.perDestinationService[service];
             const connCount = connections.perService[service] ?? 0;

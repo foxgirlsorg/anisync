@@ -7,7 +7,16 @@ import { CircleCheck, CircleDashed, KeyRound, Link2, Save, ShieldCheck } from "l
 import { SERVICE_LABELS, SERVICES, ServiceId } from "@/lib/constants";
 
 // AniLiberty has no client credentials here; it connects through a one-time device code.
-type OAuthServiceId = Exclude<ServiceId, "ANILIBERTY">;
+// Logto has its own panel (OIDC endpoint, app id and secret, plus sign-in switches).
+type OAuthServiceId = Exclude<ServiceId, "ANILIBERTY" | "LOGTO">;
+
+/** Boolean Logto switches. Sent and read as real booleans, not strings. */
+type LogtoFlags = {
+  logto_enabled: boolean;
+  logto_silent_login: boolean;
+  logto_show_button: boolean;
+  logto_allow_register: boolean;
+};
 
 type Settings = {
   mal_client_id: string | null;
@@ -18,10 +27,19 @@ type Settings = {
   shikimori_client_secret: string | null;
   shikimori_app_name: string | null;
   aniliberty_api_base: string | null;
+  logto_endpoint: string | null;
+  logto_app_id: string | null;
 };
 
-/** GET /api/settings shape: text settings plus the AniLiberty toggle as a boolean. */
-type SettingsResponse = Partial<Record<keyof Settings, string | null>> & { aniliberty_enabled?: boolean };
+/** GET /api/settings shape: text settings, the AniLiberty toggle and the Logto switches as booleans. */
+type SettingsResponse = Partial<Record<keyof Settings, string | null>> & { aniliberty_enabled?: boolean } & Partial<LogtoFlags>;
+
+const DEFAULT_LOGTO_FLAGS: LogtoFlags = {
+  logto_enabled: false,
+  logto_silent_login: true,
+  logto_show_button: true,
+  logto_allow_register: true,
+};
 
 type Values = {
   [K in keyof Settings]: string;
@@ -36,6 +54,8 @@ const EMPTY: Values = {
   shikimori_client_secret: "",
   shikimori_app_name: "",
   aniliberty_api_base: "",
+  logto_endpoint: "",
+  logto_app_id: "",
 };
 
 const PROVIDER_KEYS: Record<OAuthServiceId, { id: keyof Values; secret: keyof Values }> = {
@@ -66,6 +86,10 @@ export default function IntegrationsForm() {
   const t = useTranslations("admin.integrations");
   const [values, setValues] = useState<Values>(EMPTY);
   const [anilibertyEnabled, setAnilibertyEnabled] = useState(true);
+  const [logto, setLogto] = useState<LogtoFlags>(DEFAULT_LOGTO_FLAGS);
+  const [logtoSecretSet, setLogtoSecretSet] = useState(false);
+  const [logtoRedirectUri, setLogtoRedirectUri] = useState("");
+  const [logtoSecret, setLogtoSecret] = useState("");
   const [configured, setConfigured] = useState<Record<string, boolean>>({});
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
@@ -84,12 +108,21 @@ export default function IntegrationsForm() {
         // /api/settings reports unset/secret fields as null; coalesce to ""
         // so re-saving the form doesn't send null back for untouched fields.
         const settings: SettingsResponse = data.settings ?? {};
-        const { aniliberty_enabled, ...rest } = settings;
+        const { aniliberty_enabled, logto_enabled, logto_silent_login, logto_show_button, logto_allow_register, ...rest } =
+          settings;
         setValues({
           ...EMPTY,
           ...Object.fromEntries(Object.entries(rest).map(([k, v]) => [k, v ?? ""])),
         });
         setAnilibertyEnabled(aniliberty_enabled !== false);
+        setLogto({
+          logto_enabled: logto_enabled ?? DEFAULT_LOGTO_FLAGS.logto_enabled,
+          logto_silent_login: logto_silent_login ?? DEFAULT_LOGTO_FLAGS.logto_silent_login,
+          logto_show_button: logto_show_button ?? DEFAULT_LOGTO_FLAGS.logto_show_button,
+          logto_allow_register: logto_allow_register ?? DEFAULT_LOGTO_FLAGS.logto_allow_register,
+        });
+        setLogtoSecretSet(data.logtoSecretSet === true);
+        setLogtoRedirectUri(data.logtoRedirectUri ?? "");
         setConfigured(data.configured ?? {});
       })
       .catch(() => setLoadFailed(true))
@@ -102,10 +135,17 @@ export default function IntegrationsForm() {
       const res = await fetch("/api/settings", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...values, aniliberty_enabled: anilibertyEnabled }),
+        body: JSON.stringify({
+          ...values,
+          aniliberty_enabled: anilibertyEnabled,
+          ...logto,
+          // An empty secret keeps the stored one.
+          logto_app_secret: logtoSecret,
+        }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || t("saveFailed"));
+      setLogtoSecret("");
       addToast({ title: t("saved"), color: "success", variant: "flat" });
     } catch (err) {
       addToast({ title: t("saveFailed"), description: (err as Error).message, color: "danger", variant: "flat" });
@@ -157,7 +197,12 @@ export default function IntegrationsForm() {
             >
               {SERVICES.map((service) => {
                 const isAniliberty = service === "ANILIBERTY";
-                const isOn = isAniliberty ? anilibertyEnabled : Boolean(configured[CONFIGURED_KEY[service as OAuthServiceId]]);
+                const isLogto = service === "LOGTO";
+                const isOn = isAniliberty
+                  ? anilibertyEnabled
+                  : isLogto
+                    ? logto.logto_enabled && Boolean(configured.logto)
+                    : Boolean(configured[CONFIGURED_KEY[service as OAuthServiceId]]);
                 const status = isAniliberty
                   ? isOn
                     ? t("aniliberty.enabled")
@@ -202,6 +247,18 @@ export default function IntegrationsForm() {
                         onEnabledChange={setAnilibertyEnabled}
                         onChange={set}
                       />
+                    ) : service === "LOGTO" ? (
+                      <LogtoPanel
+                        flags={logto}
+                        onFlagChange={(key, value) => setLogto((f) => ({ ...f, [key]: value }))}
+                        endpoint={values.logto_endpoint}
+                        appId={values.logto_app_id}
+                        secret={logtoSecret}
+                        secretSet={logtoSecretSet}
+                        redirectUri={logtoRedirectUri}
+                        onChange={set}
+                        onSecretChange={setLogtoSecret}
+                      />
                     ) : (
                       <ProviderPanel
                         service={service}
@@ -239,6 +296,122 @@ export default function IntegrationsForm() {
         )}
       </Card>
     </section>
+  );
+}
+
+function LogtoPanel({
+  flags,
+  onFlagChange,
+  endpoint,
+  appId,
+  secret,
+  secretSet,
+  redirectUri,
+  onChange,
+  onSecretChange,
+}: {
+  flags: LogtoFlags;
+  onFlagChange: (key: keyof LogtoFlags, value: boolean) => void;
+  endpoint: string;
+  appId: string;
+  secret: string;
+  secretSet: boolean;
+  redirectUri: string;
+  onChange: (key: keyof Values, value: string) => void;
+  onSecretChange: (value: string) => void;
+}) {
+  const t = useTranslations("admin.integrations.logto");
+  const trimmed = endpoint.trim();
+  const invalid = trimmed !== "" && !isHttpsValue(trimmed) && !/^http:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/.test(trimmed);
+
+  return (
+    <div className="flex flex-col gap-4 pt-2">
+      <p className="text-sm text-default-500">{t("note")}</p>
+      <p className="text-sm text-default-500">{t("emailTrust")}</p>
+
+      <ol className="ml-5 list-decimal text-sm text-default-500">
+        <li>{t("step1")}</li>
+        <li>{t("step2")}</li>
+      </ol>
+
+      <div className="flex flex-col gap-2">
+        <span className="flex items-center gap-2 text-sm font-medium">
+          <Link2 size={14} strokeWidth={1.75} aria-hidden="true" />
+          {t("redirectUri")}
+        </span>
+        <div className="min-w-0 max-w-full">
+          {redirectUri ? (
+            <Snippet
+              hideSymbol
+              size="sm"
+              codeString={redirectUri}
+              className="max-w-full bg-default-100"
+              classNames={{ pre: "min-w-0 break-all whitespace-normal font-mono text-xs" }}
+            >
+              {redirectUri}
+            </Snippet>
+          ) : (
+            <Skeleton className="h-9 w-full rounded-medium" />
+          )}
+        </div>
+        <p className="text-xs text-default-500">{t("redirectHint")}</p>
+      </div>
+
+      <div className="flex flex-col gap-3">
+        <Switch isSelected={flags.logto_enabled} onValueChange={(v) => onFlagChange("logto_enabled", v)} size="sm">
+          {t("enable")}
+        </Switch>
+        <Switch isSelected={flags.logto_silent_login} onValueChange={(v) => onFlagChange("logto_silent_login", v)} size="sm">
+          {t("silentLogin")}
+        </Switch>
+        <p className="-mt-2 pl-11 text-xs text-default-500">{t("silentLoginHelp")}</p>
+        <Switch isSelected={flags.logto_show_button} onValueChange={(v) => onFlagChange("logto_show_button", v)} size="sm">
+          {t("showButton")}
+        </Switch>
+        <Switch isSelected={flags.logto_allow_register} onValueChange={(v) => onFlagChange("logto_allow_register", v)} size="sm">
+          {t("allowRegister")}
+        </Switch>
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Input
+          type="url"
+          inputMode="url"
+          label={t("endpoint")}
+          labelPlacement="outside"
+          variant="bordered"
+          value={endpoint}
+          onValueChange={(v) => onChange("logto_endpoint", v)}
+          placeholder="https://your-tenant.logto.app"
+          description={t("endpointHelp")}
+          isInvalid={invalid}
+          errorMessage={invalid ? t("endpointInvalid") : undefined}
+          autoComplete="off"
+          spellCheck="false"
+        />
+        <Input
+          label={t("appId")}
+          labelPlacement="outside"
+          variant="bordered"
+          value={appId}
+          onValueChange={(v) => onChange("logto_app_id", v)}
+          autoComplete="off"
+          spellCheck="false"
+        />
+        <Input
+          type="password"
+          label={t("appSecret")}
+          labelPlacement="outside"
+          variant="bordered"
+          value={secret}
+          onValueChange={onSecretChange}
+          placeholder={secretSet ? t("secretKept") : undefined}
+          description={secretSet ? t("secretKeepHelp") : undefined}
+          autoComplete="new-password"
+          spellCheck="false"
+        />
+      </div>
+    </div>
   );
 }
 

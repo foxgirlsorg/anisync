@@ -12,7 +12,7 @@ export default async function RegisterPage() {
   }
   let providers: ServiceId[] = [];
   try {
-    providers = await configuredLoginServices();
+    providers = await configuredLoginServices({ forRegister: true });
   } catch {
     providers = [];
   }
