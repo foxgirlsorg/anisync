@@ -13,3 +13,11 @@ export function importableDisplayName(
   if (!name || name === profile.externalUserId) return null;
   return name;
 }
+
+/** The name shown for a signed-in user: their nickname, else the part of the email before the "@". Never the full email. */
+export function userLabel(user: { displayName?: string | null; email?: string | null }): string {
+  const nick = user.displayName?.trim();
+  if (nick) return nick;
+  const local = user.email?.split("@")[0]?.trim();
+  return local || "";
+}

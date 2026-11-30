@@ -1,7 +1,7 @@
 "use client";
 
 import NextLink from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import {
   Avatar,
@@ -11,7 +11,6 @@ import {
   DropdownMenu,
   DropdownSection,
   DropdownTrigger,
-  Link,
   Navbar,
   NavbarBrand,
   NavbarContent,
@@ -36,16 +35,16 @@ export function isNavActive(pathname: string, href: string) {
 }
 
 export default function NavClient({
-  links,
   isLoggedIn,
   displayName,
+  className = "",
 }: {
-  links: NavLinkItem[];
+  links?: NavLinkItem[];
   isLoggedIn: boolean;
   displayName: string;
+  className?: string;
 }) {
   const t = useTranslations("nav");
-  const pathname = usePathname();
   const router = useRouter();
 
   async function logout() {
@@ -55,29 +54,12 @@ export default function NavClient({
   }
 
   return (
-    <Navbar maxWidth="lg" position="sticky" isBordered isBlurred className="pt-[env(safe-area-inset-top)]">
+    <Navbar maxWidth="lg" position="sticky" isBordered isBlurred className={`pt-[env(safe-area-inset-top)] ${className}`}>
       <NavbarBrand>
         <NextLink href={isLoggedIn ? "/dashboard" : "/"} className="font-semibold tracking-tight text-foreground">
           Ani<span className="text-primary">Sync</span>
         </NextLink>
       </NavbarBrand>
-
-      {isLoggedIn && (
-        <NavbarContent className="hidden gap-6 sm:flex" justify="start">
-          {links.map((l) => {
-            const active = isNavActive(pathname, l.href);
-            const Icon = navIcons[l.key];
-            return (
-              <NavbarItem key={l.href} isActive={active}>
-                <Link as={NextLink} href={l.href} aria-current={active ? "page" : undefined} size="sm" className="gap-1.5">
-                  <Icon size={16} strokeWidth={1.75} aria-hidden="true" />
-                  {t(l.key)}
-                </Link>
-              </NavbarItem>
-            );
-          })}
-        </NavbarContent>
-      )}
 
       <NavbarContent justify="end" className="items-center gap-1 sm:gap-2">
         <NavbarItem>

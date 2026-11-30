@@ -4,6 +4,8 @@ import { getLocale, getMessages } from "next-intl/server";
 import { GeistSans } from "geist/font/sans";
 import { GeistMono } from "geist/font/mono";
 import Nav from "@/components/Nav";
+import Footer from "@/components/Footer";
+import { getCurrentUser } from "@/lib/auth";
 import { Providers } from "../providers";
 import "../globals.css";
 
@@ -22,17 +24,21 @@ export const viewport: Viewport = {
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   const locale = await getLocale();
   const messages = await getMessages();
+  const user = await getCurrentUser();
 
   return (
     <html
       lang={locale}
-      className={`dark ${GeistSans.variable} ${GeistMono.variable} h-full scroll-pb-[calc(4rem+env(safe-area-inset-bottom))] antialiased sm:scroll-pb-0`}
+      className={`dark ${GeistSans.variable} ${GeistMono.variable} h-full scroll-pb-[calc(4rem+env(safe-area-inset-bottom))] antialiased md:scroll-pb-0`}
     >
       <body className="relative min-h-full flex flex-col overflow-x-clip bg-background text-foreground">
         <NextIntlClientProvider locale={locale} messages={messages}>
           <Providers>
-            <Nav />
-            <main className="mx-auto w-full max-w-5xl flex-1 px-4 pt-6 pb-24 sm:pb-6">{children}</main>
+            <Nav user={user ? { displayName: user.displayName, email: user.email, isAdmin: user.isAdmin } : null} />
+            <div className={`flex flex-1 flex-col ${user ? "md:pl-60" : ""}`}>
+              <main className="mx-auto w-full max-w-6xl flex-1 px-4 pt-6 pb-6">{children}</main>
+              <Footer withTabs={!!user} />
+            </div>
           </Providers>
         </NextIntlClientProvider>
       </body>

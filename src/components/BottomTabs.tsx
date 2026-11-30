@@ -12,7 +12,7 @@ export default function BottomTabs({ links }: { links: NavLinkItem[] }) {
   return (
     <nav
       aria-label={t("tabsLabel")}
-      className="fixed inset-x-0 bottom-0 z-30 border-t border-divider bg-background/90 pb-[env(safe-area-inset-bottom)] backdrop-blur sm:hidden"
+      className="fixed inset-x-0 bottom-0 z-30 border-t border-divider bg-background/90 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
     >
       <ul className="mx-auto flex max-w-lg">
         {links.map((l) => {
