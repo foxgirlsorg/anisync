@@ -4,20 +4,15 @@ import { useTranslations } from "next-intl";
 import { Card, CardBody, Chip, Link } from "@heroui/react";
 import { Bug, Building2, ExternalLink, FolderGit2, Globe, Hash, Layers, Plug, RefreshCw, Scale } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import { SERVICES, SERVICE_LABELS, ServiceId } from "@/lib/constants";
+import { SERVICES, SERVICE_INITIALS, SERVICE_LABELS, ServiceId } from "@/lib/constants";
 
 type Props = { version: string };
-
-const SERVICE_INITIALS: Record<ServiceId, string> = {
-  MAL: "M",
-  ANILIST: "A",
-  SHIKIMORI: "S",
-};
 
 const SERVICE_SITES: Record<ServiceId, string> = {
   MAL: "https://myanimelist.net",
   ANILIST: "https://anilist.co",
   SHIKIMORI: "https://shikimori.one",
+  ANILIBERTY: "https://aniliberty.top",
 };
 
 const STEPS: { key: "connect" | "pick" | "sync"; icon: LucideIcon }[] = [
@@ -106,7 +101,7 @@ export default function AboutContent({ version }: Props) {
         <h2 id="services-heading" className="text-sm font-medium text-default-500">
           {t("servicesTitle")}
         </h2>
-        <ul className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {SERVICES.map((service) => (
             <li key={service}>
               <Card className={`${cardClass} transition-transform duration-200 hover:-translate-y-0.5`}>

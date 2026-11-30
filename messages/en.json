@@ -26,13 +26,13 @@
   },
   "about": {
     "title": "About",
-    "intro": "AniSync keeps your anime lists in sync across MyAnimeList, AniList and Shikimori. Update a title on one service and the change follows to the others. AniLiberty is coming next.",
+    "intro": "AniSync keeps your anime lists in sync across MyAnimeList, AniList, Shikimori and AniLiberty. Update a title on one service and the change follows to the others.",
     "keyNote": "Every title is matched by its MyAnimeList ID, which serves as the universal key between services.",
     "howTitle": "How it works",
     "steps": {
       "connect": {
         "title": "Connect",
-        "body": "Link your MyAnimeList, AniList or Shikimori account with a secure sign-in."
+        "body": "Link your MyAnimeList, AniList, Shikimori or AniLiberty account."
       },
       "pick": {
         "title": "Pick a source",
@@ -145,7 +145,8 @@
       "failedTitle": "Sync failed",
       "failedFallback": "Sync failed"
     },
-    "lastLoginMethod": "This is your only way to sign in. Set a password or connect another account first."
+    "lastLoginMethod": "This is your only way to sign in. Set a password or connect another account first.",
+    "connectAniliberty": "Connect (coming soon)"
   },
   "sync": {
     "title": "Sync settings",

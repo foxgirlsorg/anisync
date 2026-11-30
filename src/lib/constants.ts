@@ -1,5 +1,12 @@
-export const SERVICES = ["MAL", "ANILIST", "SHIKIMORI"] as const;
+export const SERVICES = ["MAL", "ANILIST", "SHIKIMORI", "ANILIBERTY"] as const;
 export type ServiceId = (typeof SERVICES)[number];
+
+/** Services that support OAuth sign-in (login/register). AniLiberty is connect-only (device-code flow). */
+export const OAUTH_LOGIN_SERVICES: readonly ServiceId[] = ["MAL", "ANILIST", "SHIKIMORI"];
+
+export function supportsOAuthLogin(service: ServiceId): boolean {
+  return OAUTH_LOGIN_SERVICES.includes(service);
+}
 
 export const RATING_ROUND_MODES = ["NEAREST", "UP", "DOWN"] as const;
 export type RatingRoundMode = (typeof RATING_ROUND_MODES)[number];
@@ -11,12 +18,14 @@ export const SERVICE_LABELS: Record<ServiceId, string> = {
   MAL: "MyAnimeList",
   ANILIST: "AniList",
   SHIKIMORI: "Shikimori",
+  ANILIBERTY: "AniLiberty",
 };
 
 export const SERVICE_INITIALS: Record<ServiceId, string> = {
   MAL: "M",
   ANILIST: "A",
   SHIKIMORI: "S",
+  ANILIBERTY: "L",
 };
 
 export const SETTINGS_KEYS = {
@@ -29,6 +38,8 @@ export const SETTINGS_KEYS = {
   SHIKIMORI_APP_NAME: "shikimori_app_name",
   DEFAULT_LOCALE: "default_locale",
   AUTO_DETECT_LOCALE: "auto_detect_locale",
+  ANILIBERTY_ENABLED: "aniliberty_enabled",
+  ANILIBERTY_API_BASE: "aniliberty_api_base",
 } as const;
 
 export const SESSION_COOKIE = "anisync_session";

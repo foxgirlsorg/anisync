@@ -1,7 +1,14 @@
 import { randomBytes } from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
-import { OAUTH_NONCE_COOKIE, OAUTH_NONCE_COOKIE_PATH, SERVICE_LABELS, SERVICES, ServiceId } from "@/lib/constants";
+import {
+  OAUTH_NONCE_COOKIE,
+  OAUTH_NONCE_COOKIE_PATH,
+  SERVICE_LABELS,
+  SERVICES,
+  ServiceId,
+  supportsOAuthLogin,
+} from "@/lib/constants";
 import { hashOAuthNonce, OAuthIntent } from "@/lib/oauthState";
 import { buildAuthorizeUrl, loginErrorUrl, ProviderNotConfiguredError } from "@/lib/providerAuth";
 import { handleApiError } from "@/lib/apiError";
@@ -32,6 +39,9 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ serv
       return NextResponse.json({ error: "Unknown service" }, { status: 400 });
     }
     const service = rawService as ServiceId;
+    if (!supportsOAuthLogin(service)) {
+      return NextResponse.json({ error: "notOAuth" }, { status: 400 });
+    }
 
     let intent: OAuthIntent;
     let userId: string | undefined;

@@ -66,6 +66,8 @@ function diffFields(desired: NormalizedEntry, existing: NormalizedEntry, fields:
 }
 
 async function fetchSourceEntries(service: ServiceId, conn: ServiceConnection): Promise<NormalizedEntry[]> {
+  // AniLiberty sync is not implemented yet; never fall through to the Shikimori branch.
+  if (service === "ANILIBERTY") throw new Error("AniLiberty sync is not available yet");
   const token = await getFreshAccessToken(conn.userId, service);
   if (service === "MAL") {
     const [anime, manga] = await Promise.all([mal.fetchAnimeList(token), mal.fetchMangaList(token)]);
@@ -376,6 +378,7 @@ export async function runSync(userId: string, trigger: "manual" | "scheduled") {
 
     for (const dest of config.destinations) {
       if (!dest.enabled || dest.service === config.sourceService) continue;
+      if (dest.service === "ANILIBERTY") continue; // not implemented yet; never fall through to Shikimori
       const destConn = connByService.get(dest.service as ServiceId);
       if (!destConn) {
         log.warn("destination enabled but not connected, skipping", { runId: run.id, destination: dest.service });

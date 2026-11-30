@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { requireAdmin } from "@/lib/auth";
-import { getSettings, setSettings } from "@/lib/settings";
+import { getSettings, isHttpsUrl, setSettings } from "@/lib/settings";
 import { SETTINGS_KEYS } from "@/lib/constants";
 import { handleApiError } from "@/lib/apiError";
 import { locales } from "@/i18n/config";
@@ -42,18 +42,25 @@ const schema = z.object({
   shikimori_app_name: z.string().optional(),
   default_locale: z.enum(locales).optional(),
   auto_detect_locale: z.boolean().optional(),
+  aniliberty_enabled: z.boolean().optional(),
+  aniliberty_api_base: z
+    .string()
+    .trim()
+    .refine((v) => v === "" || isHttpsUrl(v), { message: "AniLiberty API base must be an https URL" })
+    .optional(),
 });
 
 export async function PUT(req: NextRequest) {
   try {
     await requireAdmin();
-    const { default_locale, auto_detect_locale, ...body } = schema.parse(await req.json());
+    const { default_locale, auto_detect_locale, aniliberty_enabled, ...body } = schema.parse(await req.json());
     const values = Object.fromEntries(Object.entries(body).filter(([, v]) => v !== undefined && v !== "")) as Record<
       string,
       string
     >;
     if (default_locale !== undefined) values[SETTINGS_KEYS.DEFAULT_LOCALE] = default_locale;
     if (auto_detect_locale !== undefined) values[SETTINGS_KEYS.AUTO_DETECT_LOCALE] = String(auto_detect_locale);
+    if (aniliberty_enabled !== undefined) values[SETTINGS_KEYS.ANILIBERTY_ENABLED] = String(aniliberty_enabled);
     if (Object.keys(values).length > 0) await setSettings(values);
     return NextResponse.json({ ok: true });
   } catch (err) {

@@ -1,7 +1,7 @@
 import AuthForm from "@/components/AuthForm";
 import { prisma } from "@/lib/db";
 import { ServiceId } from "@/lib/constants";
-import { configuredServices } from "@/lib/settings";
+import { configuredLoginServices } from "@/lib/settings";
 
 export default async function RegisterPage() {
   let isFirstUser = false;
@@ -12,7 +12,7 @@ export default async function RegisterPage() {
   }
   let providers: ServiceId[] = [];
   try {
-    providers = await configuredServices();
+    providers = await configuredLoginServices();
   } catch {
     providers = [];
   }

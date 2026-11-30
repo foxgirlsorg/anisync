@@ -31,7 +31,7 @@ import {
   Star,
   TriangleAlert,
 } from "lucide-react";
-import { RATING_ROUND_MODES, RatingRoundMode, SERVICE_LABELS, ServiceId } from "@/lib/constants";
+import { RATING_ROUND_MODES, RatingRoundMode, SERVICE_INITIALS, SERVICE_LABELS, ServiceId } from "@/lib/constants";
 
 type Destination = {
   service: string;
@@ -65,12 +65,6 @@ const FIELD_KEYS = [
   "importPriority",
 ] as const;
 type FieldKey = (typeof FIELD_KEYS)[number];
-
-const SERVICE_INITIALS: Record<ServiceId, string> = {
-  MAL: "M",
-  ANILIST: "A",
-  SHIKIMORI: "S",
-};
 
 export default function SyncConfigForm({
   connectedServices,

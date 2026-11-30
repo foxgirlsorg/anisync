@@ -6,6 +6,9 @@ import { addToast, Button, Card, CardBody, CardFooter, CardHeader, Chip, Input, 
 import { CircleCheck, CircleDashed, KeyRound, Link2, Save, ShieldCheck } from "lucide-react";
 import { SERVICE_LABELS, ServiceId } from "@/lib/constants";
 
+// AniLiberty has no client credentials here; its connect flow is added in a later step.
+type OAuthServiceId = Exclude<ServiceId, "ANILIBERTY">;
+
 type Settings = {
   mal_client_id: string | null;
   mal_client_secret: string | null;
@@ -30,15 +33,15 @@ const EMPTY: Values = {
   shikimori_app_name: "",
 };
 
-const PROVIDERS: ServiceId[] = ["MAL", "ANILIST", "SHIKIMORI"];
+const PROVIDERS: OAuthServiceId[] = ["MAL", "ANILIST", "SHIKIMORI"];
 
-const PROVIDER_KEYS: Record<ServiceId, { id: keyof Values; secret: keyof Values }> = {
+const PROVIDER_KEYS: Record<OAuthServiceId, { id: keyof Values; secret: keyof Values }> = {
   MAL: { id: "mal_client_id", secret: "mal_client_secret" },
   ANILIST: { id: "anilist_client_id", secret: "anilist_client_secret" },
   SHIKIMORI: { id: "shikimori_client_id", secret: "shikimori_client_secret" },
 };
 
-const CONFIGURED_KEY: Record<ServiceId, string> = {
+const CONFIGURED_KEY: Record<OAuthServiceId, string> = {
   MAL: "mal",
   ANILIST: "anilist",
   SHIKIMORI: "shikimori",
@@ -55,7 +58,7 @@ export default function IntegrationsForm() {
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [tab, setTab] = useState<ServiceId>("MAL");
+  const [tab, setTab] = useState<OAuthServiceId>("MAL");
   // Empty on the server, the real origin on the client (no effect needed).
   const origin = useSyncExternalStore(subscribeNoop, () => window.location.origin, () => "");
 
@@ -128,7 +131,7 @@ export default function IntegrationsForm() {
             <Tabs
               aria-label={t("title")}
               selectedKey={tab}
-              onSelectionChange={(key) => setTab(key as ServiceId)}
+              onSelectionChange={(key) => setTab(key as OAuthServiceId)}
               variant="underlined"
               color="primary"
               classNames={{
@@ -216,7 +219,7 @@ function ProviderPanel({
   origin,
   onChange,
 }: {
-  service: ServiceId;
+  service: OAuthServiceId;
   values: Values;
   isConfigured: boolean;
   origin: string;

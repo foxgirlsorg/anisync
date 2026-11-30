@@ -23,16 +23,8 @@ import {
   UserPlus,
   Users,
 } from "lucide-react";
-import { SERVICE_LABELS, ServiceId } from "@/lib/constants";
+import { SERVICE_INITIALS, SERVICE_LABELS, SERVICES } from "@/lib/constants";
 import type { AdminStats as AdminStatsData, DayCount } from "@/lib/adminStats";
-
-const SERVICE_INITIALS: Record<ServiceId, string> = {
-  MAL: "M",
-  ANILIST: "A",
-  SHIKIMORI: "S",
-};
-
-const SERVICES_LIST: ServiceId[] = ["MAL", "ANILIST", "SHIKIMORI"];
 
 const ENTRY_KEYS = [
   { key: "created", icon: Plus },
@@ -136,8 +128,8 @@ export default function AdminStats({ stats }: { stats: AdminStatsData }) {
       {/* Services */}
       <section aria-labelledby="admin-services-heading" className="flex flex-col gap-3">
         <SectionTitle id="admin-services-heading" icon={Plug} title={t("services.title")} />
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-          {SERVICES_LIST.map((service) => {
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {SERVICES.map((service) => {
             const name = SERVICE_LABELS[service];
             const dest = entries.perDestinationService[service];
             const connCount = connections.perService[service] ?? 0;

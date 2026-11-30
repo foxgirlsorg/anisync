@@ -170,7 +170,7 @@ export default function DashboardClient({
           </Card>
         )}
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {SERVICES.map((service) => {
             const conn = connectedByService.get(service);
             const isSource = sourceService === service;
@@ -217,6 +217,16 @@ export default function DashboardClient({
                       onPress={() => askDisconnect(service)}
                     >
                       {t("services.disconnect")}
+                    </Button>
+                  ) : service === "ANILIBERTY" ? (
+                    // Device-code (OTP) connect flow is not implemented yet; no OAuth link for this service.
+                    <Button
+                      fullWidth
+                      variant="flat"
+                      isDisabled
+                      startContent={<Plug size={16} strokeWidth={1.75} aria-hidden="true" />}
+                    >
+                      {t("connectAniliberty")}
                     </Button>
                   ) : (
                     <Button
