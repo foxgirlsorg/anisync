@@ -28,7 +28,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       lang={locale}
       className={`dark ${GeistSans.variable} ${GeistMono.variable} h-full scroll-pb-[calc(4rem+env(safe-area-inset-bottom))] antialiased sm:scroll-pb-0`}
     >
-      <body className="relative min-h-full flex flex-col bg-background text-foreground">
+      <body className="relative min-h-full flex flex-col overflow-x-clip bg-background text-foreground">
         <NextIntlClientProvider locale={locale} messages={messages}>
           <Providers>
             <Nav />
