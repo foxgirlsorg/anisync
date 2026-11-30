@@ -8,7 +8,39 @@ const TOP_SKIP_REASONS = 8;
 const RECENT_FAILURES = 5;
 const ERROR_MAX_CHARS = 200;
 
+const WEEK_MS = 7 * DAY_MS;
+const WEEK_SERIES_COUNT = 12;
+
 export type DayCount = { date: string; count: number };
+export type WeekCount = { weekStart: string; count: number };
+export type SignupPeriod = { count: number; previous: number; change: number | null };
+
+export type RegistrationStats = {
+  signups: {
+    /** Today so far (UTC) against the same elapsed time yesterday. */
+    today: SignupPeriod;
+    /** Last 7 days against the 7 days before. */
+    last7d: SignupPeriod;
+    /** Last 30 days against the 30 days before. */
+    last30d: SignupPeriod;
+    allTime: number;
+  };
+  /** Signups per ISO week (Monday start, UTC) for the last 12 weeks, oldest first. */
+  perWeek: WeekCount[];
+  methods: { password: number; provider: number };
+  /**
+   * Provider-registered users per service. Approximation: the service is the user's
+   * SyncConfig.sourceService, which is not necessarily the provider they signed up with.
+   */
+  providerServices: Record<string, number>;
+  /** Provider-registered users with no source service set. */
+  providerUnknown: number;
+  conversion: {
+    total: number;
+    withConnection: number;
+    withSyncRun: number;
+  };
+};
 
 export type AdminStats = {
   users: {
@@ -55,6 +87,7 @@ export type AdminStats = {
     trigger: string;
     errorMessage: string | null;
   }[];
+  registrations: RegistrationStats;
   dbSizeBytes: number | null;
 };
 
@@ -73,6 +106,106 @@ function bucketByDay(dates: Date[], days: number, now: Date): DayCount[] {
     if (counts.has(k)) counts.set(k, (counts.get(k) ?? 0) + 1);
   }
   return keys.map((date) => ({ date, count: counts.get(date) ?? 0 }));
+}
+
+/** Monday 00:00 UTC of the ISO week containing `date`. */
+function mondayOf(date: Date): Date {
+  const d = new Date(date.getTime());
+  d.setUTCHours(0, 0, 0, 0);
+  const offset = (d.getUTCDay() + 6) % 7;
+  return new Date(d.getTime() - offset * DAY_MS);
+}
+
+/** Buckets dates into the last `WEEK_SERIES_COUNT` ISO weeks, oldest first, empty weeks included. */
+function bucketByWeek(dates: Date[], now: Date): WeekCount[] {
+  const first = mondayOf(now).getTime() - (WEEK_SERIES_COUNT - 1) * WEEK_MS;
+  const keys: string[] = [];
+  for (let i = 0; i < WEEK_SERIES_COUNT; i++) keys.push(dayKey(new Date(first + i * WEEK_MS)));
+  const counts = new Map(keys.map((k) => [k, 0]));
+  for (const d of dates) {
+    const k = dayKey(mondayOf(d));
+    if (counts.has(k)) counts.set(k, (counts.get(k) ?? 0) + 1);
+  }
+  return keys.map((weekStart) => ({ weekStart, count: counts.get(weekStart) ?? 0 }));
+}
+
+/** Relative change against the previous period, or null when there is no baseline. */
+function changeOf(current: number, previous: number): number | null {
+  return previous > 0 ? (current - previous) / previous : null;
+}
+
+/**
+ * Registration breakdown. Every figure is a count or groupBy; the only JS work is the
+ * weekly bucketing over `signupRows`, which already covers the 12-week window.
+ */
+async function getRegistrationStats(now: Date, signupRows: Date[], userTotal: number): Promise<RegistrationStats> {
+  const todayStart = new Date(now.getTime());
+  todayStart.setUTCHours(0, 0, 0, 0);
+  // Same elapsed time yesterday, so a partial day is compared with a partial day.
+  const yesterdaySoFarEnd = new Date(now.getTime() - DAY_MS);
+  const yesterdayStart = new Date(todayStart.getTime() - DAY_MS);
+  const start7d = new Date(now.getTime() - 7 * DAY_MS);
+  const start14d = new Date(now.getTime() - 14 * DAY_MS);
+  const start30d = new Date(now.getTime() - 30 * DAY_MS);
+  const start60d = new Date(now.getTime() - 60 * DAY_MS);
+
+  const [
+    todayCount,
+    yesterdayCount,
+    count7d,
+    prev7dCount,
+    count30d,
+    prev30dCount,
+    passwordCount,
+    providerCount,
+    providerGroups,
+    usersWithConnection,
+    usersWithSyncRun,
+  ] = await Promise.all([
+    prisma.user.count({ where: { createdAt: { gte: todayStart } } }),
+    prisma.user.count({ where: { createdAt: { gte: yesterdayStart, lt: yesterdaySoFarEnd } } }),
+    prisma.user.count({ where: { createdAt: { gte: start7d } } }),
+    prisma.user.count({ where: { createdAt: { gte: start14d, lt: start7d } } }),
+    prisma.user.count({ where: { createdAt: { gte: start30d } } }),
+    prisma.user.count({ where: { createdAt: { gte: start60d, lt: start30d } } }),
+    prisma.user.count({ where: { passwordHash: { not: null } } }),
+    prisma.user.count({ where: { passwordHash: null } }),
+    prisma.syncConfig.groupBy({
+      by: ["sourceService"],
+      where: { sourceService: { not: null }, user: { passwordHash: null } },
+      _count: { _all: true },
+    }),
+    prisma.user.count({ where: { connections: { some: {} } } }),
+    prisma.user.count({ where: { syncRuns: { some: {} } } }),
+  ]);
+
+  const todayPeriod = {
+    count: todayCount,
+    previous: yesterdayCount,
+    change: changeOf(todayCount, yesterdayCount),
+  };
+  const providerServices = Object.fromEntries(
+    SERVICES.map((s) => [s, providerGroups.find((g) => g.sourceService === s)?._count._all ?? 0])
+  ) as Record<ServiceId, number>;
+  const providerKnown = Object.values(providerServices).reduce((sum, n) => sum + n, 0);
+
+  return {
+    signups: {
+      today: todayPeriod,
+      last7d: { count: count7d, previous: prev7dCount, change: changeOf(count7d, prev7dCount) },
+      last30d: { count: count30d, previous: prev30dCount, change: changeOf(count30d, prev30dCount) },
+      allTime: userTotal,
+    },
+    perWeek: bucketByWeek(signupRows, now),
+    methods: { password: passwordCount, provider: providerCount },
+    providerServices,
+    providerUnknown: Math.max(0, providerCount - providerKnown),
+    conversion: {
+      total: userTotal,
+      withConnection: usersWithConnection,
+      withSyncRun: usersWithSyncRun,
+    },
+  };
 }
 
 function toRecord<T extends string>(rows: { key: T; count: number }[]): Record<string, number> {
@@ -120,6 +253,8 @@ export async function getAdminStats(): Promise<AdminStats> {
   const start24h = new Date(now.getTime() - DAY_MS);
   const seriesStart = new Date(now.getTime() - (SERIES_DAYS - 1) * DAY_MS);
   seriesStart.setUTCHours(0, 0, 0, 0);
+  // Covers the 12-week registration series; the 30-day daily series is a subset of it.
+  const weekSeriesStart = new Date(mondayOf(now).getTime() - (WEEK_SERIES_COUNT - 1) * WEEK_MS);
   const soonCutoff = new Date(now.getTime() + 7 * DAY_MS);
 
   const [
@@ -152,7 +287,7 @@ export async function getAdminStats(): Promise<AdminStats> {
     prisma.user.count({ where: { createdAt: { gte: seriesStart } } }),
     prisma.user.count({ where: { isAdmin: true } }),
     prisma.user.count({ where: { connections: { none: {} } } }),
-    prisma.user.findMany({ where: { createdAt: { gte: seriesStart } }, select: { createdAt: true } }),
+    prisma.user.findMany({ where: { createdAt: { gte: weekSeriesStart } }, select: { createdAt: true } }),
     prisma.serviceConnection.groupBy({ by: ["service"], _count: { _all: true } }),
     prisma.serviceConnection.groupBy({ by: ["userId"], _count: { _all: true } }),
     prisma.serviceConnection.count({ where: { tokenExpiresAt: { lt: now } } }),
@@ -272,6 +407,9 @@ export async function getAdminStats(): Promise<AdminStats> {
     errorMessage: row.errorMessage ? row.errorMessage.slice(0, ERROR_MAX_CHARS) : null,
   }));
 
+  const signupDates = signupRows.map((r) => r.createdAt);
+  const registrations = await getRegistrationStats(now, signupDates, userTotal);
+
   return {
     users: {
       total: userTotal,
@@ -279,11 +417,7 @@ export async function getAdminStats(): Promise<AdminStats> {
       last30d: userLast30d,
       admins: userAdmins,
       withNoConnections: usersNoConnections,
-      signupsPerDay: bucketByDay(
-        signupRows.map((r) => r.createdAt),
-        SERIES_DAYS,
-        now
-      ),
+      signupsPerDay: bucketByDay(signupDates, SERIES_DAYS, now),
     },
     connections: {
       perService,
@@ -319,6 +453,7 @@ export async function getAdminStats(): Promise<AdminStats> {
     },
     topSkipReasons,
     recentFailures,
+    registrations,
     dbSizeBytes: await readSqliteSize(),
   };
 }

@@ -24,7 +24,7 @@ import {
   Users,
 } from "lucide-react";
 import { SERVICE_INITIALS, SERVICE_LABELS, SERVICES } from "@/lib/constants";
-import type { AdminStats as AdminStatsData, DayCount } from "@/lib/adminStats";
+import type { AdminStats as AdminStatsData, DayCount, SignupPeriod, WeekCount } from "@/lib/adminStats";
 
 const ENTRY_KEYS = [
   { key: "created", icon: Plus },
@@ -62,6 +62,43 @@ export default function AdminStats({ stats }: { stats: AdminStatsData }) {
     const peak = data.reduce((best, d) => (d.count > best.count ? d : best), data[0] ?? { date: "", count: 0 });
     return t("charts.summary", { total, date: peak.date ? dayLabel(peak.date) : "—", peak: peak.count });
   };
+
+  const reg = stats.registrations;
+  const weekLabel = (weekStart: string) => dayLabel(weekStart);
+  const weekTotal = reg.perWeek.reduce((sum, w) => sum + w.count, 0);
+  const weekPeak = reg.perWeek.reduce((best, w) => (w.count > best.count ? w : best), reg.perWeek[0] ?? { weekStart: "", count: 0 });
+  const weekSummary = t("charts.summary", {
+    total: weekTotal,
+    date: weekPeak.weekStart ? weekLabel(weekPeak.weekStart) : "—",
+    peak: weekPeak.count,
+  });
+  const changeHint = (period: SignupPeriod) =>
+    period.change === null
+      ? t("registrations.noBaseline")
+      : t("registrations.change", {
+          change: format.number(period.change, { style: "percent", signDisplay: "exceptZero", maximumFractionDigits: 0 }),
+        });
+  const percentOf = (part: number, whole: number) => (whole > 0 ? Math.round((part / whole) * 100) : null);
+  const percentLabel = (value: number | null) => (value === null ? "—" : t("registrations.percent", { value }));
+  const methodRows = [
+    {
+      key: "password",
+      label: t("registrations.methods.password"),
+      count: reg.methods.password,
+      color: "primary" as const,
+    },
+    {
+      key: "provider",
+      label: t("registrations.methods.provider"),
+      count: reg.methods.provider,
+      color: "secondary" as const,
+    },
+  ];
+  const methodTotal = reg.methods.password + reg.methods.provider;
+  const conversionRows = [
+    { key: "connected", label: t("registrations.conversion.connected"), count: reg.conversion.withConnection },
+    { key: "synced", label: t("registrations.conversion.synced"), count: reg.conversion.withSyncRun },
+  ];
 
   return (
     <div className="flex flex-col gap-6">
@@ -123,6 +160,101 @@ export default function AdminStats({ stats }: { stats: AdminStatsData }) {
           lastLabel={dayLabel(runs.runsPerDay.at(-1)?.date ?? "")}
           emptyText={t("charts.empty")}
         />
+      </section>
+
+      {/* Registrations */}
+      <section aria-labelledby="admin-registrations-heading" className="flex flex-col gap-3">
+        <SectionTitle id="admin-registrations-heading" icon={UserPlus} title={t("registrations.title")} />
+        <p className="text-sm text-default-500">{t("registrations.subtitle")}</p>
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <KpiCard icon={UserPlus} label={t("registrations.today")} value={reg.signups.today.count} hint={changeHint(reg.signups.today)} />
+          <KpiCard icon={UserPlus} label={t("registrations.last7d")} value={reg.signups.last7d.count} hint={changeHint(reg.signups.last7d)} />
+          <KpiCard icon={UserPlus} label={t("registrations.last30d")} value={reg.signups.last30d.count} hint={changeHint(reg.signups.last30d)} />
+          <KpiCard icon={Users} label={t("registrations.allTime")} value={reg.signups.allTime} hint={t("registrations.allTimeHint")} />
+        </div>
+        <div className="grid gap-4 lg:grid-cols-3">
+          <div className="lg:col-span-2">
+            <WeeklySignupsChart
+              title={t("registrations.weekly")}
+              subtitle={t("registrations.weeklySubtitle")}
+              label={t("registrations.weeklyLabel")}
+              data={reg.perWeek}
+              total={weekTotal}
+              summary={weekSummary}
+              formatWeek={weekLabel}
+              emptyText={t("registrations.weeklyEmpty")}
+            />
+          </div>
+          <div className="flex flex-col gap-4">
+            <Card className="border border-divider bg-content1 shadow-none">
+              <CardHeader className="flex flex-col items-start gap-1 px-5 pt-5">
+                <SectionTitle id="admin-methods-heading" icon={Users} title={t("registrations.methods.title")} />
+              </CardHeader>
+              <CardBody className="gap-4 px-5 pb-5 pt-4">
+                {methodRows.map((row) => {
+                  const pct = percentOf(row.count, methodTotal);
+                  return (
+                    <div key={row.key} className="flex flex-col gap-2">
+                      <div className="flex items-center justify-between gap-3 text-sm">
+                        <span>{row.label}</span>
+                        <span className="font-medium tabular-nums">
+                          {row.count} <span className="text-default-500">· {percentLabel(pct)}</span>
+                        </span>
+                      </div>
+                      <Progress aria-label={row.label} value={pct ?? 0} color={row.color} size="sm" />
+                    </div>
+                  );
+                })}
+                <div className="flex flex-col gap-2">
+                  <p className="text-xs font-medium uppercase tracking-wide text-default-500">
+                    {t("registrations.providerServices")}
+                  </p>
+                  {reg.methods.provider === 0 ? (
+                    <p className="text-sm text-default-500">{t("registrations.noProviders")}</p>
+                  ) : (
+                    <div className="flex flex-wrap gap-2">
+                      {SERVICES.filter((s) => (reg.providerServices[s] ?? 0) > 0).map((s) => (
+                        <Chip key={s} size="sm" variant="flat" startContent={<span aria-hidden="true" className="text-xs font-semibold">{SERVICE_INITIALS[s]}</span>}>
+                          {SERVICE_LABELS[s]} <span className="tabular-nums">{reg.providerServices[s]}</span>
+                        </Chip>
+                      ))}
+                      {reg.providerUnknown > 0 && (
+                        <Chip size="sm" variant="bordered">
+                          {t("registrations.unknownService")} <span className="tabular-nums">{reg.providerUnknown}</span>
+                        </Chip>
+                      )}
+                    </div>
+                  )}
+                  {/* Approximation: the service is the user's source account, not necessarily their sign-in provider. */}
+                  <p className="text-xs text-default-500">{t("registrations.providerNote")}</p>
+                </div>
+              </CardBody>
+            </Card>
+            <Card className="border border-divider bg-content1 shadow-none">
+              <CardHeader className="flex flex-col items-start gap-1 px-5 pt-5">
+                <SectionTitle id="admin-conversion-heading" icon={Activity} title={t("registrations.conversion.title")} />
+                <p className="text-sm text-default-500">{t("registrations.conversion.subtitle")}</p>
+              </CardHeader>
+              <CardBody className="gap-4 px-5 pb-5 pt-4">
+                {conversionRows.map((row) => {
+                  const pct = percentOf(row.count, reg.conversion.total);
+                  return (
+                    <div key={row.key} className="flex flex-col gap-2">
+                      <div className="flex items-center justify-between gap-3 text-sm">
+                        <span>{row.label}</span>
+                        <span className="font-medium tabular-nums">{percentLabel(pct)}</span>
+                      </div>
+                      <Progress aria-label={row.label} value={pct ?? 0} color="success" size="sm" />
+                      <p className="text-xs text-default-500">
+                        {t("registrations.conversion.of", { count: row.count, total: reg.conversion.total })}
+                      </p>
+                    </div>
+                  );
+                })}
+              </CardBody>
+            </Card>
+          </div>
+        </div>
       </section>
 
       {/* Services */}
@@ -407,6 +539,89 @@ function HealthRow({ icon: Icon, label, value }: { icon: typeof Users; label: st
       </dt>
       <dd className="text-sm font-medium tabular-nums break-words">{value}</dd>
     </div>
+  );
+}
+
+/** Weekly signups as an inline SVG bar chart. Bars use currentColor, so the colour comes from text-primary. */
+function WeeklySignupsChart({
+  title,
+  subtitle,
+  label,
+  data,
+  total,
+  summary,
+  formatWeek,
+  emptyText,
+}: {
+  title: string;
+  subtitle: string;
+  label: string;
+  data: WeekCount[];
+  total: number;
+  summary: string;
+  formatWeek: (weekStart: string) => string;
+  emptyText: string;
+}) {
+  const max = Math.max(1, ...data.map((d) => d.count));
+  const W = 120;
+  const H = 100;
+  const slot = data.length > 0 ? W / data.length : W;
+  const barWidth = slot * 0.6;
+  const first = data[0];
+  const last = data[data.length - 1];
+
+  return (
+    <Card className="h-full border border-divider bg-content1 shadow-none">
+      <CardHeader className="flex items-start justify-between gap-3 px-5 pt-5">
+        <div className="flex flex-col gap-1">
+          <SectionTitle id="admin-weekly-heading" icon={UserPlus} title={title} />
+          <p className="text-sm text-default-500">{subtitle}</p>
+        </div>
+        <span className="shrink-0 text-lg font-semibold tabular-nums">{total}</span>
+      </CardHeader>
+      <CardBody className="px-5 pb-5 pt-4">
+        {total === 0 ? (
+          <p className="flex h-40 items-center justify-center text-sm text-default-500">{emptyText}</p>
+        ) : (
+          <>
+            <svg
+              role="img"
+              aria-label={`${label}. ${summary}`}
+              viewBox={`0 0 ${W} ${H}`}
+              preserveAspectRatio="none"
+              focusable="false"
+              className="h-40 w-full overflow-visible border-b border-divider text-primary"
+            >
+              {data.map((d, i) => {
+                const height = d.count > 0 ? Math.max((d.count / max) * H, 4) : 0;
+                return (
+                  <rect
+                    key={d.weekStart}
+                    x={i * slot + (slot - barWidth) / 2}
+                    y={H - height}
+                    width={barWidth}
+                    height={height}
+                    fill="currentColor"
+                    className="transition-opacity hover:opacity-70"
+                  >
+                    <title>{`${formatWeek(d.weekStart)}: ${d.count}`}</title>
+                  </rect>
+                );
+              })}
+            </svg>
+            <ul className="sr-only">
+              {data.map((d) => (
+                <li key={d.weekStart}>{`${formatWeek(d.weekStart)}: ${d.count}`}</li>
+              ))}
+            </ul>
+            <div className="mt-2 flex justify-between text-xs text-default-500 tabular-nums">
+              <span>{first ? formatWeek(first.weekStart) : ""}</span>
+              <span>{last ? formatWeek(last.weekStart) : ""}</span>
+            </div>
+          </>
+        )}
+      </CardBody>
+    </Card>
   );
 }
 
