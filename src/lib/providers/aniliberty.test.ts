@@ -129,6 +129,31 @@ test("collection ids drop unknown types and keep anime release ids", async () =>
   ]);
 });
 
+test("unknown collection types are reported, not silently dropped", async () => {
+  const { client } = fakeClient(() => ({
+    status: 200,
+    body: [
+      [1, "WATCHING"],
+      [3, "SOMETHING_NEW"],
+    ],
+  }));
+  assert.deepEqual(await client.getCollectionRead("t"), {
+    entries: [{ releaseId: 1, type: "WATCHING" }],
+    unknownRows: [{ releaseId: 3, rawType: "SOMETHING_NEW" }],
+  });
+});
+
+test("collection rows that all have unknown types are an error, not an empty list", async () => {
+  const { client } = fakeClient(() => ({ status: 200, body: [[3, "SOMETHING_NEW"], [4, "NOPE"]] }));
+  await assert.rejects(client.getCollectionRead("t"), /no collection row has a known type/);
+  await assert.rejects(client.getCollectionIds("t"), /no collection row has a known type/);
+});
+
+test("an empty collection is an empty read, not an error", async () => {
+  const { client } = fakeClient(() => ({ status: 200, body: [] }));
+  assert.deepEqual(await client.getCollectionRead("t"), { entries: [], unknownRows: [] });
+});
+
 test("setRating validates the range before sending", async () => {
   const { client, calls } = fakeClient(() => ({ status: 200, body: { release_id: 1, score: 5 } }));
   await assert.rejects(client.setRating("t", 1, 11), RangeError);

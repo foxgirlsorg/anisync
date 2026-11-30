@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { CatalogRelease } from "@/lib/providers/aniliberty";
-import { buildCatalogIndex, loadCatalogIndex, resolveByMal, resolveToMal } from "@/lib/providers/anilibertyIndex";
+import { buildCatalogIndex, collectCatalogReleases, loadCatalogIndex, resolveByMal, resolveToMal } from "@/lib/providers/anilibertyIndex";
 
 const rel = (releaseId: number, malId: number | null, shikimoriId: number | null, name = `r${releaseId}`): CatalogRelease => ({
   releaseId,
@@ -100,4 +100,81 @@ test("concurrent loads share one in-flight fetch", async () => {
   ]);
   assert.equal(calls, 1);
   assert.equal(a, b);
+});
+
+// --- catalog completeness (fake pages, no network) ---------------------------
+
+/** Serves `total` releases in pages of 50. `withTotal` controls whether meta.pagination.total_pages is sent. */
+function fakeCatalog(total: number, withTotal: boolean) {
+  const pageCount = Math.ceil(total / 50);
+  const fetched: number[] = [];
+  const fetchPage = async (page: number) => {
+    fetched.push(page);
+    const start = (page - 1) * 50;
+    const releases = [];
+    for (let i = start; i < Math.min(total, start + 50); i++) releases.push(rel(i + 1, i + 1000, null));
+    return { releases, totalPages: withTotal ? pageCount : null };
+  };
+  return { fetchPage, fetched };
+}
+
+test("collectCatalogReleases reads every page when total_pages is given", async () => {
+  const { fetchPage, fetched } = fakeCatalog(120, true);
+  const all = await collectCatalogReleases(fetchPage);
+  assert.equal(all.length, 120);
+  assert.deepEqual(fetched, [1, 2, 3]);
+});
+
+test("without total_pages, a catalog whose size is an exact multiple of 50 still completes", async () => {
+  const { fetchPage, fetched } = fakeCatalog(100, false);
+  const all = await collectCatalogReleases(fetchPage);
+  assert.equal(all.length, 100);
+  assert.deepEqual(fetched, [1, 2, 3]); // page 3 is the empty page that ends the walk
+});
+
+test("without total_pages, a short page in the middle does not end the catalog", async () => {
+  const pages: Record<number, number> = { 1: 50, 2: 7, 3: 50, 4: 0 };
+  const fetched: number[] = [];
+  let next = 1;
+  const fetchPage = async (page: number) => {
+    fetched.push(page);
+    const size = pages[page];
+    const releases = Array.from({ length: size }, () => rel(next++, next + 5000, null));
+    return { releases, totalPages: null };
+  };
+  const all = await collectCatalogReleases(fetchPage);
+  assert.equal(all.length, 107);
+  assert.deepEqual(fetched, [1, 2, 3, 4]);
+});
+
+test("without total_pages, an empty first page is an error, not an empty catalog", async () => {
+  const fetchPage = async () => ({ releases: [], totalPages: null });
+  await assert.rejects(collectCatalogReleases(fetchPage), /returned no releases/);
+});
+
+test("an empty page before the declared last page is an error (never a partial catalog)", async () => {
+  const fetchPage = async (page: number) => ({
+    releases: page === 1 ? [rel(1, 100, null)] : [],
+    totalPages: 3,
+  });
+  await assert.rejects(collectCatalogReleases(fetchPage), /empty before the last page/);
+});
+
+test("a catalog that never ends is an error, and a failed load is not cached", async () => {
+  const fetchPage = async (page: number) => ({ releases: [rel(page, page + 1000, null)], totalPages: null });
+  await assert.rejects(collectCatalogReleases(fetchPage), /exceeded/);
+
+  // loadCatalogIndex must not cache a failed (unverified) load: the next call fetches again.
+  let calls = 0;
+  const flaky = async (page: number) => {
+    calls++;
+    if (page === 2) throw new Error("boom");
+    return { releases: page === 1 ? [rel(1, 100, null)] : [], totalPages: 3 };
+  };
+  // A far-future clock makes any index cached by earlier tests (module-level cache) expired.
+  const later = () => 10_000_000_000_000;
+  await assert.rejects(loadCatalogIndex({ fetchPage: flaky, now: later, force: true }), /boom/);
+  const callsAfterFailure = calls;
+  await assert.rejects(loadCatalogIndex({ fetchPage: flaky, now: later }), /boom/);
+  assert.ok(calls > callsAfterFailure, "failed load was served from cache");
 });

@@ -114,6 +114,8 @@ export type AnilibertyProfile = { id: number; login: string | null; nickname: st
 export type AnilibertyOtp = { code: string; expiresAt: string | null; remainingSeconds: number | null };
 export type OtpPollResult = { status: "pending" } | { status: "ok"; token: string };
 export type CollectionEntry = { releaseId: number; type: AnilibertyCollectionType };
+export type UnknownCollectionRow = { releaseId: number; rawType: string };
+export type CollectionRead = { entries: CollectionEntry[]; unknownRows: UnknownCollectionRow[] };
 export type CatalogRelease = { releaseId: number; malId: number | null; shikimoriId: number | null; name: string };
 export type CatalogPage = { releases: CatalogRelease[]; totalPages: number | null };
 
@@ -289,16 +291,33 @@ export function createAnilibertyClient(options: AnilibertyClientOptions = {}) {
 
   // --- Collections (anime only) -------------------------------------------
 
-  /** Returns every release in a collection, with the collection type. Unknown types are dropped. */
-  async function getCollectionIds(token: string): Promise<CollectionEntry[]> {
+  /**
+   * Reads every collection row. Rows with an unrecognised collection type are NOT dropped silently:
+   * they come back in `unknownRows` so callers can report them, and the read counts as incomplete.
+   * If rows exist but none has a known type, the response is treated as broken and this throws.
+   */
+  async function getCollectionRead(token: string): Promise<CollectionRead> {
     const path = "/accounts/users/me/collections/ids";
     const { data, status } = await send({ method: "GET", path, token });
     const rows = parseOrThrow(collectionIdsResponseSchema, data, path, status);
-    const out: CollectionEntry[] = [];
+    const entries: CollectionEntry[] = [];
+    const unknownRows: UnknownCollectionRow[] = [];
     for (const [releaseId, type] of rows) {
-      if (isAnilibertyCollectionType(type)) out.push({ releaseId, type });
+      if (isAnilibertyCollectionType(type)) entries.push({ releaseId, type });
+      else unknownRows.push({ releaseId, rawType: type });
     }
-    return out;
+    if (rows.length > 0 && entries.length === 0) {
+      throw new AnilibertyApiError(status, path, "no collection row has a known type");
+    }
+    if (unknownRows.length > 0) {
+      log.warn("collection rows with unrecognised types were not read", { count: unknownRows.length, total: rows.length });
+    }
+    return { entries, unknownRows };
+  }
+
+  /** Returns every release in a collection, with the collection type. Unknown types are logged and left out. */
+  async function getCollectionIds(token: string): Promise<CollectionEntry[]> {
+    return (await getCollectionRead(token)).entries;
   }
 
   /** Adds or moves releases into collections. Batched; each batch is one request. */
@@ -370,6 +389,7 @@ export function createAnilibertyClient(options: AnilibertyClientOptions = {}) {
     pollOtp,
     getProfile,
     getCollectionIds,
+    getCollectionRead,
     addToCollections,
     removeFromCollections,
     getRating,
@@ -392,6 +412,7 @@ export const startOtp = defaultClient.startOtp;
 export const pollOtp = defaultClient.pollOtp;
 export const getProfile = defaultClient.getProfile;
 export const getCollectionIds = defaultClient.getCollectionIds;
+export const getCollectionRead = defaultClient.getCollectionRead;
 export const addToCollections = defaultClient.addToCollections;
 export const removeFromCollections = defaultClient.removeFromCollections;
 export const getRating = defaultClient.getRating;

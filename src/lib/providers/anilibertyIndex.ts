@@ -1,5 +1,5 @@
 import { createLogger } from "@/lib/logger";
-import { CATALOG_PAGE_LIMIT, getCatalogPage, type CatalogPage, type CatalogRelease } from "@/lib/providers/aniliberty";
+import { getCatalogPage, type CatalogPage, type CatalogRelease } from "@/lib/providers/aniliberty";
 
 /**
  * In-memory index over the AniLiberty catalog, used to map MAL ids to AniLiberty
@@ -87,15 +87,29 @@ export function resolveToMal(index: CatalogIndex, releaseId: number): ReleaseRes
 
 type PageFetcher = (page: number) => Promise<CatalogPage>;
 
-/** Walks every catalog page (limit 50) until the last one. */
-async function fetchAllReleases(fetchPage: PageFetcher): Promise<CatalogRelease[]> {
+/**
+ * Walks the whole catalog and returns every release, or throws. It never returns a partial catalog.
+ * - With `total_pages`: fetch pages 1..total_pages. An empty page before the last one is an error.
+ * - Without it: a short page is NOT taken as the end (page size can be exact multiples). The catalog
+ *   ends at the first EMPTY page after page 1. An empty first page is an error.
+ */
+export async function collectCatalogReleases(fetchPage: PageFetcher): Promise<CatalogRelease[]> {
   const all: CatalogRelease[] = [];
   for (let page = 1; page <= MAX_PAGES; page++) {
     const res = await fetchPage(page);
+    if (res.totalPages !== null) {
+      if (res.releases.length === 0 && page < res.totalPages) {
+        throw new Error(`AniLiberty catalog page ${page} was empty before the last page (${res.totalPages})`);
+      }
+      all.push(...res.releases);
+      if (page >= res.totalPages) return all;
+      continue;
+    }
+    if (res.releases.length === 0) {
+      if (page === 1) throw new Error("AniLiberty catalog returned no releases");
+      return all;
+    }
     all.push(...res.releases);
-    if (res.releases.length === 0) break;
-    const isLast = res.totalPages !== null ? page >= res.totalPages : res.releases.length < CATALOG_PAGE_LIMIT;
-    if (isLast) return all;
   }
   throw new Error(`AniLiberty catalog exceeded ${MAX_PAGES} pages`);
 }
@@ -122,7 +136,7 @@ export function loadCatalogIndex(options: LoadCatalogOptions = {}): Promise<Cata
 
   inflight = (async () => {
     try {
-      const releases = await fetchAllReleases(options.fetchPage ?? getCatalogPage);
+      const releases = await collectCatalogReleases(options.fetchPage ?? getCatalogPage);
       const index = buildCatalogIndex(releases, now());
       cache = { index, expiresAt: now() + CACHE_TTL_MS };
       log.info("catalog index loaded", {
