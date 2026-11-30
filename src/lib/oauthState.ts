@@ -1,7 +1,11 @@
+import { createHash, timingSafeEqual } from "crypto";
 import { SignJWT, jwtVerify } from "jose";
 import { ServiceId } from "@/lib/constants";
 
 const encoder = new TextEncoder();
+
+/** Audience claim that keeps OAuth state tokens from being accepted as session JWTs (and vice versa). */
+const OAUTH_STATE_AUDIENCE = "oauth-state";
 
 function secretKey() {
   const secret = process.env.JWT_SECRET;
@@ -12,6 +16,8 @@ function secretKey() {
 export type OAuthState = {
   userId: string;
   service: ServiceId;
+  /** sha256 hex of the random nonce stored in the browser's `anisync_oauth` cookie. */
+  nonceHash: string;
   /** MAL only: PKCE code_verifier, generated at authorize time. */
   codeVerifier?: string;
 };
@@ -23,12 +29,28 @@ export async function createOAuthState(state: OAuthState): Promise<string> {
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
     .setExpirationTime("10m")
+    .setAudience(OAUTH_STATE_AUDIENCE)
     .sign(secretKey());
 }
 
 export async function verifyOAuthState(token: string): Promise<OAuthState> {
-  const { payload } = await jwtVerify(token, secretKey());
+  const { payload } = await jwtVerify(token, secretKey(), {
+    audience: OAUTH_STATE_AUDIENCE,
+    algorithms: ["HS256"],
+  });
   return payload as unknown as OAuthState;
+}
+
+/** sha256 hex digest of a nonce; the digest goes into the state, the nonce goes into the cookie. */
+export function hashOAuthNonce(nonce: string): string {
+  return createHash("sha256").update(nonce).digest("hex");
+}
+
+/** Constant-time check that a cookie nonce matches the digest carried in the state. */
+export function nonceMatches(nonce: string, expectedHash: string): boolean {
+  const actual = Buffer.from(hashOAuthNonce(nonce), "hex");
+  const expected = Buffer.from(expectedHash, "hex");
+  return actual.length === expected.length && timingSafeEqual(actual, expected);
 }
 
 export function randomCodeVerifier(): string {

@@ -6,7 +6,7 @@ import DashboardClient from "@/components/DashboardClient";
 export default async function DashboardPage({
   searchParams,
 }: {
-  searchParams: Promise<{ connection?: string; service?: string; message?: string }>;
+  searchParams: Promise<{ connection?: string; service?: string; code?: string }>;
 }) {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
@@ -24,7 +24,7 @@ export default async function DashboardPage({
       sourceService={config?.sourceService ?? null}
       autoSyncEnabled={config?.autoSyncEnabled ?? false}
       callbackNotice={
-        params.connection ? { status: params.connection as "connected" | "error", service: params.service, message: params.message } : null
+        params.connection ? { status: params.connection as "connected" | "error", service: params.service, code: params.code } : null
       }
     />
   );

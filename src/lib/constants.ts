@@ -26,3 +26,5 @@ export const SETTINGS_KEYS = {
 } as const;
 
 export const SESSION_COOKIE = "anisync_session";
+export const OAUTH_NONCE_COOKIE = "anisync_oauth";
+export const OAUTH_NONCE_COOKIE_PATH = "/api/connections";

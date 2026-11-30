@@ -29,8 +29,11 @@ type Props = {
   connections: { service: string; externalUsername: string | null }[];
   sourceService: string | null;
   autoSyncEnabled: boolean;
-  callbackNotice: { status: "connected" | "error"; service?: string; message?: string } | null;
+  callbackNotice: { status: "connected" | "error"; service?: string; code?: string } | null;
 };
+
+const NOTICE_CODES = ["stateInvalid", "denied", "generic"] as const;
+type NoticeCode = (typeof NOTICE_CODES)[number];
 
 const SERVICE_INITIALS: Record<ServiceId, string> = {
   MAL: "M",
@@ -51,6 +54,11 @@ export default function DashboardClient({ email, connections, sourceService, aut
   const noticeService = callbackNotice
     ? (SERVICE_LABELS[callbackNotice.service as ServiceId] ?? callbackNotice.service ?? "")
     : "";
+
+  const noticeCode: NoticeCode = NOTICE_CODES.includes(callbackNotice?.code as NoticeCode)
+    ? (callbackNotice?.code as NoticeCode)
+    : "generic";
+  const noticeReason = t(`notice.reasons.${noticeCode}`);
 
   function askDisconnect(service: ServiceId) {
     setPendingDisconnect(service);
@@ -123,7 +131,7 @@ export default function DashboardClient({ email, connections, sourceService, aut
           title={
             callbackNotice.status === "connected"
               ? t("notice.connected", { service: noticeService })
-              : t("notice.error", { service: noticeService, message: callbackNotice.message ?? "" })
+              : t("notice.error", { service: noticeService, message: noticeReason })
           }
         />
       )}

@@ -92,7 +92,12 @@
     "notice": {
       "connected": "{service} connected.",
       "error": "Couldn't connect {service}: {message}",
-      "dismiss": "Dismiss"
+      "dismiss": "Dismiss",
+      "reasons": {
+        "stateInvalid": "This sign-in expired or was started in another session. Please try again.",
+        "denied": "Access was denied by the provider.",
+        "generic": "Something went wrong. Please try again."
+      }
     },
     "services": {
       "title": "Accounts",
