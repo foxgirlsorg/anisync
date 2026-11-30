@@ -25,7 +25,38 @@
     }
   },
   "about": {
-    "title": "About"
+    "title": "About",
+    "intro": "AniSync keeps your anime lists in sync across MyAnimeList, AniList and Shikimori. Update a title on one service and the change follows to the others. AniLiberty is coming next.",
+    "keyNote": "Every title is matched by its MyAnimeList ID, which serves as the universal key between services.",
+    "howTitle": "How it works",
+    "steps": {
+      "connect": {
+        "title": "Connect",
+        "body": "Link your MyAnimeList, AniList or Shikimori account with a secure sign-in."
+      },
+      "pick": {
+        "title": "Pick a source",
+        "body": "Choose the account whose list is the source of truth."
+      },
+      "sync": {
+        "title": "Sync",
+        "body": "Run a sync by hand, or let it run automatically every 24 hours."
+      }
+    },
+    "servicesTitle": "Supported services",
+    "supported": "Supported",
+    "linksTitle": "Links",
+    "linksProject": "Project",
+    "linksServices": "Services",
+    "links": {
+      "repo": "GitHub repository",
+      "org": "foxgirlsorg on GitHub",
+      "issues": "Report an issue",
+      "license": "MIT license"
+    },
+    "newTab": "opens in a new tab",
+    "version": "Version {version}",
+    "footer": "Made by foxgirlsorg"
   },
   "auth": {
     "login": {
