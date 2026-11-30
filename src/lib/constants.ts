@@ -13,6 +13,12 @@ export const SERVICE_LABELS: Record<ServiceId, string> = {
   SHIKIMORI: "Shikimori",
 };
 
+export const SERVICE_INITIALS: Record<ServiceId, string> = {
+  MAL: "M",
+  ANILIST: "A",
+  SHIKIMORI: "S",
+};
+
 export const SETTINGS_KEYS = {
   MAL_CLIENT_ID: "mal_client_id",
   MAL_CLIENT_SECRET: "mal_client_secret",

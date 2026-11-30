@@ -22,7 +22,7 @@ import {
   useDisclosure,
 } from "@heroui/react";
 import { Cable, History, Link2, Plug, RefreshCw, Settings, Unplug } from "lucide-react";
-import { SERVICES, SERVICE_LABELS, ServiceId } from "@/lib/constants";
+import { SERVICES, SERVICE_INITIALS, SERVICE_LABELS, ServiceId } from "@/lib/constants";
 
 type Props = {
   email: string | null;
@@ -33,14 +33,8 @@ type Props = {
   callbackNotice: { status: "connected" | "error"; service?: string; code?: string } | null;
 };
 
-const NOTICE_CODES = ["stateInvalid", "denied", "generic"] as const;
+const NOTICE_CODES = ["stateInvalid", "denied", "alreadyLinked", "notConfigured", "generic"] as const;
 type NoticeCode = (typeof NOTICE_CODES)[number];
-
-const SERVICE_INITIALS: Record<ServiceId, string> = {
-  MAL: "M",
-  ANILIST: "A",
-  SHIKIMORI: "S",
-};
 
 export default function DashboardClient({
   email,
@@ -80,6 +74,19 @@ export default function DashboardClient({
     setDisconnecting(service);
     try {
       const res = await fetch(`/api/connections/${service}`, { method: "DELETE" });
+      if (res.status === 409) {
+        const data = await res.json().catch(() => null);
+        if (data?.error === "lastLoginMethod") {
+          addToast({
+            title: t("services.disconnectFailed", { service: name }),
+            description: t("lastLoginMethod"),
+            color: "warning",
+            variant: "flat",
+          });
+          onClose();
+          return;
+        }
+      }
       if (!res.ok) throw new Error();
       addToast({ title: t("services.disconnected", { service: name }), color: "success", variant: "flat" });
       onClose();
