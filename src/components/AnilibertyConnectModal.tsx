@@ -12,7 +12,7 @@ const POLL_INTERVAL_MS = 3_000;
 /** Used only if the server sends no expiry time. Matches the server's cap. */
 const FALLBACK_TTL_MS = 600_000;
 
-type Step = "intro" | "starting" | "waiting" | "error";
+type Step = "starting" | "waiting" | "error";
 type ErrorCode = "alreadyLinked" | "expired" | "notEnabled" | "generic";
 
 const ERROR_CODES: readonly ErrorCode[] = ["alreadyLinked", "expired", "notEnabled", "generic"];
@@ -37,13 +37,17 @@ type Props = {
 };
 
 /**
- * Device-code (OTP) link for AniLiberty. The user copies a one-time code, enters it on aniliberty.top,
- * and this modal polls until the server reports the account linked. No password or token is ever handled here.
+ * Device-code (OTP) link for AniLiberty. Opening the modal requests a one-time code straight away,
+ * the user enters it on aniliberty.top, and this modal polls until the server reports the account linked.
+ * No password or token is ever handled here.
  */
 export default function AnilibertyConnectModal({ isOpen, onOpenChange }: Props) {
   const t = useTranslations("dashboard");
   const router = useRouter();
-  const [step, setStep] = useState<Step>("intro");
+  // The code request starts as soon as the modal opens, so the modal begins in the "starting" step.
+  const [step, setStep] = useState<Step>("starting");
+  /** Bumped by Retry to re-run the code request effect. */
+  const [attempt, setAttempt] = useState(0);
   const [code, setCode] = useState("");
   const [linkUrl, setLinkUrl] = useState("");
   const [deadline, setDeadline] = useState(0);
@@ -55,7 +59,7 @@ export default function AnilibertyConnectModal({ isOpen, onOpenChange }: Props) 
   const waiting = step === "waiting";
 
   function reset() {
-    setStep("intro");
+    setStep("starting");
     setCode("");
     setLinkUrl("");
     setDeadline(0);
@@ -68,30 +72,47 @@ export default function AnilibertyConnectModal({ isOpen, onOpenChange }: Props) 
     onOpenChange(open);
   }
 
-  async function start() {
+  function retry() {
     setStep("starting");
     setErrorCode(null);
     setCopied(false);
-    try {
-      const res = await fetch(START_URL, { method: "POST" });
-      const data = (await res.json().catch(() => null)) as StartResponse | null;
-      if (!res.ok || !data?.code) {
-        setErrorCode(toErrorCode(data?.error));
-        setStep("error");
-        return;
-      }
-      const current = Date.now();
-      const expires = data.expiresAt ? Date.parse(data.expiresAt) : Number.NaN;
-      setCode(data.code);
-      setLinkUrl(data.linkUrl ?? "");
-      setNow(current);
-      setDeadline(Number.isFinite(expires) ? expires : current + FALLBACK_TTL_MS);
-      setStep("waiting");
-    } catch {
-      setErrorCode("generic");
-      setStep("error");
-    }
+    setAttempt((n) => n + 1);
   }
+
+  // Requests a code each time the modal opens (and on Retry). Cleanup aborts the request if the modal
+  // closes or a new attempt starts, so a late response can never update a closed or restarted modal.
+  useEffect(() => {
+    if (!isOpen) return;
+    const controller = new AbortController();
+    const { signal } = controller;
+
+    async function requestCode() {
+      try {
+        const res = await fetch(START_URL, { method: "POST", signal });
+        const data = (await res.json().catch(() => null)) as StartResponse | null;
+        if (signal.aborted) return;
+        if (!res.ok || !data?.code) {
+          setErrorCode(toErrorCode(data?.error));
+          setStep("error");
+          return;
+        }
+        const current = Date.now();
+        const expires = data.expiresAt ? Date.parse(data.expiresAt) : Number.NaN;
+        setCode(data.code);
+        setLinkUrl(data.linkUrl ?? "");
+        setNow(current);
+        setDeadline(Number.isFinite(expires) ? expires : current + FALLBACK_TTL_MS);
+        setStep("waiting");
+      } catch {
+        if (signal.aborted) return;
+        setErrorCode("generic");
+        setStep("error");
+      }
+    }
+
+    void requestCode();
+    return () => controller.abort();
+  }, [isOpen, attempt]);
 
   // Runs on every poll tick. Reads the latest props without re-creating the interval.
   const pollTick = useEffectEvent(async (signal: AbortSignal) => {
@@ -178,8 +199,6 @@ export default function AnilibertyConnectModal({ isOpen, onOpenChange }: Props) 
       backdrop="blur"
       size="md"
       scrollBehavior="inside"
-      isDismissable={step !== "starting"}
-      isKeyboardDismissDisabled={step === "starting"}
     >
       <ModalContent>
         {(onClose) => (
@@ -189,8 +208,6 @@ export default function AnilibertyConnectModal({ isOpen, onOpenChange }: Props) 
             </ModalHeader>
 
             <ModalBody className="gap-4">
-              {step === "intro" && <p className="text-sm text-default-500">{t("aniliberty.intro")}</p>}
-
               {step === "starting" && (
                 <div className="flex justify-center py-6">
                   <Spinner label={t("aniliberty.starting")} />
@@ -265,18 +282,7 @@ export default function AnilibertyConnectModal({ isOpen, onOpenChange }: Props) 
             </ModalBody>
 
             <ModalFooter className="flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-              {step === "intro" && (
-                <>
-                  <Button variant="light" onPress={onClose} fullWidth className="sm:w-auto">
-                    {t("aniliberty.cancel")}
-                  </Button>
-                  <Button color="primary" autoFocus onPress={start} fullWidth className="sm:w-auto">
-                    {t("aniliberty.start")}
-                  </Button>
-                </>
-              )}
-
-              {step === "waiting" && (
+              {(step === "starting" || step === "waiting") && (
                 <Button variant="light" onPress={onClose} fullWidth className="sm:w-auto">
                   {t("aniliberty.cancel")}
                 </Button>
@@ -288,7 +294,7 @@ export default function AnilibertyConnectModal({ isOpen, onOpenChange }: Props) 
                     {t("aniliberty.close")}
                   </Button>
                   {errorCode !== "alreadyLinked" && errorCode !== "notEnabled" && (
-                    <Button color="primary" autoFocus onPress={start} fullWidth className="sm:w-auto">
+                    <Button color="primary" autoFocus onPress={retry} fullWidth className="sm:w-auto">
                       {errorCode === "expired" ? t("aniliberty.getNewCode") : t("aniliberty.tryAgain")}
                     </Button>
                   )}
