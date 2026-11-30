@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { SYNC_SERVICES } from "@/lib/constants";
 import DashboardClient from "@/components/DashboardClient";
 import type { SkippedEntry } from "@/components/SkippedList";
 
@@ -13,7 +14,8 @@ export default async function DashboardPage({
   if (!user) redirect("/login");
 
   const [connections, config, latest] = await Promise.all([
-    prisma.serviceConnection.findMany({ where: { userId: user.id } }),
+    // Sign-in-only providers (Logto) are not sync accounts, so they are never listed or counted here.
+    prisma.serviceConnection.findMany({ where: { userId: user.id, service: { in: [...SYNC_SERVICES] } } }),
     prisma.syncConfig.findUnique({ where: { userId: user.id } }),
     prisma.syncRun.findFirst({
       where: { userId: user.id },

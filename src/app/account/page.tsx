@@ -9,7 +9,7 @@ export default async function AccountPage() {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
 
-  // Only list services that hold lists (not Logto), in the same order as SYNC_SERVICES.
+  // Only services that hold lists (never Logto), in the same order as SYNC_SERVICES.
   const connections = await prisma.serviceConnection.findMany({
     where: { userId: user.id, service: { in: [...SYNC_SERVICES] } },
     select: { service: true },

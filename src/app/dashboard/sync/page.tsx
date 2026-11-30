@@ -9,7 +9,8 @@ export default async function SyncSettingsPage() {
   if (!user) redirect("/login");
 
   const [connections, config] = await Promise.all([
-    prisma.serviceConnection.findMany({ where: { userId: user.id } }),
+    // Only sync services can be a source or destination; Logto (sign-in only) is excluded.
+    prisma.serviceConnection.findMany({ where: { userId: user.id, service: { in: [...SYNC_SERVICES] } } }),
     prisma.syncConfig.upsert({
       where: { userId: user.id },
       create: { userId: user.id },

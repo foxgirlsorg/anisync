@@ -22,7 +22,7 @@ import {
   useDisclosure,
 } from "@heroui/react";
 import { Cable, History, Link2, Plug, RefreshCw, Settings, Unplug } from "lucide-react";
-import { SERVICES, SERVICE_INITIALS, SERVICE_LABELS, ServiceId } from "@/lib/constants";
+import { SERVICE_INITIALS, SERVICE_LABELS, SYNC_SERVICES, ServiceId } from "@/lib/constants";
 import AnilibertyConnectModal from "@/components/AnilibertyConnectModal";
 import RunStats, { type RunStatsResult } from "@/components/RunStats";
 import { knownOAuthErrorCode, type KnownOAuthErrorCode } from "@/lib/oauthErrors";
@@ -187,7 +187,7 @@ export default function DashboardClient({
         )}
 
         <div className="flex flex-wrap gap-4">
-          {SERVICES.map((service) => {
+          {SYNC_SERVICES.map((service) => {
             const conn = connectedByService.get(service);
             const isSource = sourceService === service;
             const name = SERVICE_LABELS[service];
