@@ -748,16 +748,16 @@
         "faq": "Частые вопросы",
         "faqDesc": "Сопоставление ID, оценки и ограничения",
         "cardTitle": "Привязка AniLiberty кодом",
-        "cardSub": "Одноразовый код без передачи пароля."
+        "cardSub": "Одноразовый код без передачи пароля.",
+        "cardCode": "Одноразовый код устройства"
       }
     },
     "hero": {
       "h1": "Синхронизация списков аниме",
-      "lead": "AniSync сопоставляет тайтлы по MyAnimeList ID и переносит прогресс по аниме и манге в AniList, Shikimori и AniLiberty каждые 24 часа.",
+      "lead": "AniSync сопоставляет тайтлы по MyAnimeList ID и переносит прогресс по аниме и манге в AniList, Shikimori и AniLiberty.",
       "primary": "Начать синхронизацию",
       "primarySignedIn": "Открыть панель",
       "secondary": "Как это работает",
-      "proof": "Открытый исходный код по лицензии MIT. Запуск через Docker с SQLite или MariaDB.",
       "artLabel": "Окно списка AniSync с синхронизированными тайтлами по MyAnimeList ID и итогом последнего запуска",
       "statusSkipped": "Пропущено",
       "noteTitle": "Автосинхронизация #142",

@@ -5,6 +5,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { SERVICE_LABELS, type ServiceId } from "@/lib/constants";
 import { ProviderIcon } from "@/components/ProviderIcon";
 import LandingLangSwitch from "@/components/LandingLangSwitch";
+import { localeLabels } from "@/i18n/config";
 
 export const dynamic = "force-dynamic";
 
@@ -37,17 +38,17 @@ const QUEUE_ROWS = [
 ];
 
 export default async function LandingPage() {
-  const [locale, t, tNav, tDash, tHist, user] = await Promise.all([
+  const [locale, t, tNav, tDash, tHist, tCommon, user] = await Promise.all([
     getLocale(),
     getTranslations("landing"),
     getTranslations("nav"),
     getTranslations("dashboard"),
     getTranslations("history"),
+    getTranslations("common"),
     getCurrentUser().catch(() => null),
   ]);
 
   const currentLocale = (locale === "ru" ? "ru" : "en") as Locale;
-  const nextLocale: Locale = currentLocale === "ru" ? "en" : "ru";
   const isSignedIn = user !== null;
   const primaryHref = isSignedIn ? "/dashboard" : "/signup";
   const primaryLabel = isSignedIn ? t("nav.primarySignedIn") : t("nav.primary");
@@ -89,7 +90,7 @@ export default async function LandingPage() {
       },
       {
         label: "AniLiberty",
-        icon: "ui:tv",
+        icon: "si:aniliberty",
         sub: t("features.diagramLane3Sub"),
         done: true,
       },
@@ -163,7 +164,7 @@ export default async function LandingPage() {
                           <span>aniliberty.top</span>
                         </span>
                         <span className="menu-code__val">842-916</span>
-                        <span className="menu-code__sub">One-time device code</span>
+                        <span className="menu-code__sub">{t("nav.mega.cardCode")}</span>
                       </div>
                     </div>
                     <span className="t-card">{t("nav.mega.cardTitle")}</span>
@@ -178,23 +179,19 @@ export default async function LandingPage() {
               </a>
             </div>
             <div className="nav__item">
-              <a className="nav__link" href="#architecture">
-                {t("nav.hosting")}
+              <a className="nav__link" href="#faq">
+                {t("nav.questions")}
               </a>
             </div>
             <div className="nav__item">
-              <a className="nav__link" href="#faq">
-                {t("nav.questions")}
+              <a className="nav__link" href="#architecture">
+                {t("nav.hosting")}
               </a>
             </div>
           </nav>
 
           <div className="nav__actions">
-            <LandingLangSwitch
-              nextLocale={nextLocale}
-              label={t("nav.switchLocaleText")}
-              ariaLabel={t("nav.switchLocaleLabel")}
-            />
+            <LandingLangSwitch current={currentLocale} items={[{ locale: "en", label: localeLabels.en }, { locale: "ru", label: localeLabels.ru }]} ariaLabel={tCommon("language")} />
             {!isSignedIn && (
               <a className="nav__link" href="/login">
                 {t("nav.login")}
@@ -230,7 +227,6 @@ export default async function LandingPage() {
                     {t("hero.secondary")}
                   </a>
                 </div>
-                <p className="hero__proof">{t("hero.proof")}</p>
               </div>
 
               <div
@@ -659,7 +655,7 @@ export default async function LandingPage() {
                           {
                             "--fit-max": "400px",
                             "--ax": "max(24px, 50% - 200px)",
-                            "--ay": "calc(100% - 220px)",
+                            "--ay": "36px",
                             "--ay-sm": "16px",
                           } as React.CSSProperties
                         }
@@ -734,7 +730,7 @@ export default async function LandingPage() {
                         {
                           "--fit-max": "396px",
                           "--ax": "max(24px, 50% - 198px)",
-                          "--ay": "calc(100% - 285px)",
+                          "--ay": "36px",
                           "--ay-sm": "16px",
                         } as React.CSSProperties
                       }
@@ -822,6 +818,84 @@ export default async function LandingPage() {
           </div>
         </section>
 
+        {/* Screen 6: FAQ (open answers, no accordion) */}
+        <section className="section" id="faq" style={{ "--hm": 2 } as React.CSSProperties} aria-labelledby="faq-h">
+          <div className="wrap">
+            <div className="grid">
+              <div className="span-5 stack-4">
+                <h2 id="faq-h">{t("faq.h2")}</h2>
+                <p className="t-lead muted">{t("faq.lead")}</p>
+                <a className="link" href="https://github.com/foxgirlsorg/anisync/issues" target="_blank" rel="noopener noreferrer">
+                  {t("faq.link")}
+                  <ArrowIcon />
+                </a>
+                <div className="faq-card" aria-label={t("faq.cardTitle")}>
+                  <p className="t-label muted">{t("faq.cardTitle")}</p>
+                  <div className="faq-services">
+                    <div className="faq-service">
+                      <span className="ic-tile">
+                        <img className="ic ic-24 ic-wide" src="/assets/icons/myanimelist.svg" alt="" width={24} height={12} loading="lazy" />
+                      </span>
+                      <span className="faq-service__text">
+                        <span className="faq-service__name">MyAnimeList</span>
+                        <span className="faq-service__sub">{t("faq.authMal")}</span>
+                      </span>
+                    </div>
+                    <div className="faq-service">
+                      <span className="ic-tile">
+                        <img className="ic ic-24 ic-land" src="/assets/icons/anilist.svg" alt="" width={22} height={17} loading="lazy" />
+                      </span>
+                      <span className="faq-service__text">
+                        <span className="faq-service__name">AniList</span>
+                        <span className="faq-service__sub">{t("faq.authAnilist")}</span>
+                      </span>
+                    </div>
+                    <div className="faq-service">
+                      <span className="ic-tile">
+                        <img className="ic ic-24" src="/assets/icons/shikimori.svg" alt="" width={20} height={20} loading="lazy" />
+                      </span>
+                      <span className="faq-service__text">
+                        <span className="faq-service__name">Shikimori</span>
+                        <span className="faq-service__sub">{t("faq.authShiki")}</span>
+                      </span>
+                    </div>
+                    <div className="faq-service">
+                      <span className="ic-tile">
+                        <img className="ic ic-24" src="/assets/icons/aniliberty.svg" alt="" width={22} height={22} loading="lazy" />
+                      </span>
+                      <span className="faq-service__text">
+                        <span className="faq-service__name">AniLiberty</span>
+                        <span className="faq-service__sub">{t("faq.authLiberty")}</span>
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div className="span-6 start-7 faq">
+                <div className="faq__item">
+                  <h3>{t("faq.q1")}</h3>
+                  <p>{t("faq.a1")}</p>
+                </div>
+                <div className="faq__item">
+                  <h3>{t("faq.q2")}</h3>
+                  <p>{t("faq.a2")}</p>
+                </div>
+                <div className="faq__item">
+                  <h3>{t("faq.q3")}</h3>
+                  <p>{t("faq.a3")}</p>
+                </div>
+                <div className="faq__item">
+                  <h3>{t("faq.q4")}</h3>
+                  <p>{t("faq.a4")}</p>
+                </div>
+                <div className="faq__item">
+                  <h3>{t("faq.q5")}</h3>
+                  <p>{t("faq.a5")}</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
         {/* Screen 5: Architecture & Self-hosting + Dealt Moment (counter-rolls) */}
         <section className="section" id="architecture" style={{ "--hm": 2 } as React.CSSProperties} aria-labelledby="arch-h">
           <div className="wrap">
@@ -907,84 +981,6 @@ export default async function LandingPage() {
           </div>
         </section>
 
-        {/* Screen 6: FAQ (open answers, no accordion) */}
-        <section className="section" id="faq" style={{ "--hm": 2 } as React.CSSProperties} aria-labelledby="faq-h">
-          <div className="wrap">
-            <div className="grid">
-              <div className="span-5 stack-4">
-                <h2 id="faq-h">{t("faq.h2")}</h2>
-                <p className="t-lead muted">{t("faq.lead")}</p>
-                <a className="link" href="https://github.com/foxgirlsorg/anisync/issues" target="_blank" rel="noopener noreferrer">
-                  {t("faq.link")}
-                  <ArrowIcon />
-                </a>
-                <div className="faq-card" aria-label={t("faq.cardTitle")}>
-                  <p className="t-label muted">{t("faq.cardTitle")}</p>
-                  <div className="faq-services">
-                    <div className="faq-service">
-                      <span className="ic-tile">
-                        <img className="ic ic-24 ic-wide" src="/assets/icons/myanimelist.svg" alt="" width={24} height={12} loading="lazy" />
-                      </span>
-                      <span className="faq-service__text">
-                        <span className="faq-service__name">MyAnimeList</span>
-                        <span className="faq-service__sub">{t("faq.authMal")}</span>
-                      </span>
-                    </div>
-                    <div className="faq-service">
-                      <span className="ic-tile">
-                        <img className="ic ic-24 ic-land" src="/assets/icons/anilist.svg" alt="" width={22} height={17} loading="lazy" />
-                      </span>
-                      <span className="faq-service__text">
-                        <span className="faq-service__name">AniList</span>
-                        <span className="faq-service__sub">{t("faq.authAnilist")}</span>
-                      </span>
-                    </div>
-                    <div className="faq-service">
-                      <span className="ic-tile">
-                        <img className="ic ic-24" src="/assets/icons/shikimori.svg" alt="" width={20} height={20} loading="lazy" />
-                      </span>
-                      <span className="faq-service__text">
-                        <span className="faq-service__name">Shikimori</span>
-                        <span className="faq-service__sub">{t("faq.authShiki")}</span>
-                      </span>
-                    </div>
-                    <div className="faq-service">
-                      <span className="ic-tile">
-                        <img className="ic ic-24" src="/assets/icons/ui-tv.svg" alt="" width={18} height={18} loading="lazy" />
-                      </span>
-                      <span className="faq-service__text">
-                        <span className="faq-service__name">AniLiberty</span>
-                        <span className="faq-service__sub">{t("faq.authLiberty")}</span>
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-              <div className="span-6 start-7 faq">
-                <div className="faq__item">
-                  <h3>{t("faq.q1")}</h3>
-                  <p>{t("faq.a1")}</p>
-                </div>
-                <div className="faq__item">
-                  <h3>{t("faq.q2")}</h3>
-                  <p>{t("faq.a2")}</p>
-                </div>
-                <div className="faq__item">
-                  <h3>{t("faq.q3")}</h3>
-                  <p>{t("faq.a3")}</p>
-                </div>
-                <div className="faq__item">
-                  <h3>{t("faq.q4")}</h3>
-                  <p>{t("faq.a4")}</p>
-                </div>
-                <div className="faq__item">
-                  <h3>{t("faq.q5")}</h3>
-                  <p>{t("faq.a5")}</p>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
       </main>
 
       {/* Screen 7: Closing CTA (close-word) + Footer (footer-columns) */}

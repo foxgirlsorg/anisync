@@ -55,8 +55,24 @@ const paletteAndPageCss = `
   --display-tracking-xl: -0.045em;
 }
 .brand-accent { color: var(--action); }
-.nav__lang { background: transparent; border: 0; font: inherit; cursor: pointer; }
-.nav__lang:disabled { opacity: 0.6; cursor: wait; }
+.lang { position: relative; }
+.lang__btn {
+  display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border: 0; border-radius: 8px;
+  background: transparent; color: inherit; font: 500 14px/1 var(--font-text); cursor: pointer;
+  transition: background-color 160ms ease;
+}
+.lang__btn:hover, .lang__btn[aria-expanded="true"] { background: rgb(255 255 255 / .08); }
+.lang__btn:disabled { opacity: 0.6; cursor: wait; }
+.lang__menu {
+  position: absolute; right: 0; top: calc(100% + 6px); z-index: 60; min-width: 160px; margin: 0; padding: 4px; list-style: none;
+  background: #1e1e1e; border: 1px solid #333; border-radius: 12px; box-shadow: 0 16px 40px -12px rgb(0 0 0 / .8);
+}
+.lang__item {
+  display: block; width: 100%; padding: 8px 10px; border: 0; border-radius: 8px; background: transparent; color: #ededed;
+  font: 400 14px/1.2 var(--font-text); text-align: left; cursor: pointer;
+}
+.lang__item:hover { background: #2a2a2a; }
+.lang__item.is-on { background: rgb(222 97 97 / .16); color: #f39a9a; }
 
 /* Hero art: the dashboard window and its latest-run card. Both are the app's own UI in its HeroUI dark
    theme (src/hero.ts): background #161616, card #1e1e1e, default-100 #262626, divider #333, primary
@@ -409,7 +425,8 @@ const paletteAndPageCss = `
   .app.ui { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); }
 }
 /* Feature card previews: one fixed height so the cards in a row match and nothing is stretched or cut mid-content. */
-#features .panel { --p-h: 410px; height: var(--p-h); flex: none; }
+html body #features .panel { --p-h: 410px; height: auto; min-height: var(--p-h); flex: 1 0 auto; }
+html body #features article.card { display: flex; flex-direction: column; }
 /* Sections take the height of their content (the kit's one-screen-per-section rhythm left cards stretched and sections of unequal height). */
 html body main > section.section:not(.hero, .section--hero), html body footer.closing {
   height: auto; min-height: 0; display: block;
@@ -423,6 +440,10 @@ html body main > section.section.g2 > .wrap > .group { display: block; }
 html body main > section.section.g2 .grid:last-child { align-self: auto; flex: none; }
 html body main > section.section.g2 > .wrap > .group > .grid + .grid { margin-top: var(--s-4, 24px); }
 #app.bg-halo { min-height: 0; }
+/* The intro words sit centred against the hero picture, and the closing button centres against its text. */
+html body .hero--collage .hero__text { align-self: center; }
+html body .hero--collage .hero__grid { align-items: center; }
+html body .closing .section-head--split { align-items: center; }
 /* Hero art: the window and the run card stack in normal flow (the card overlaps the window's foot by a fixed
    amount), so nothing is positioned over or cut by anything else at any width. */
 html body .hero__art {

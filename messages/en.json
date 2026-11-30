@@ -748,16 +748,16 @@
         "faq": "Common questions",
         "faqDesc": "ID matching, scores, and limits",
         "cardTitle": "AniLiberty device-code link",
-        "cardSub": "Pair with a one-time code; password stays private."
+        "cardSub": "Pair with a one-time code; password stays private.",
+        "cardCode": "One-time device code"
       }
     },
     "hero": {
       "h1": "Anime list sync for four sites",
-      "lead": "AniSync matches every title by its MyAnimeList ID and copies anime and manga progress to AniList, Shikimori, and AniLiberty every 24 hours.",
+      "lead": "AniSync matches every title by its MyAnimeList ID and copies anime and manga progress to AniList, Shikimori, and AniLiberty.",
       "primary": "Start syncing",
       "primarySignedIn": "Open dashboard",
       "secondary": "See how it works",
-      "proof": "Open source under the MIT license. Self-host with Docker and SQLite or MariaDB.",
       "artLabel": "AniSync list window showing synced anime titles by MyAnimeList ID and a finished scheduled sync summary",
       "statusSkipped": "Skipped",
       "noteTitle": "Scheduled sync #142",
