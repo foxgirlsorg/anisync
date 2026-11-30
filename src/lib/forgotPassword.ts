@@ -4,6 +4,7 @@ import { getSetting } from "@/lib/settings";
 import { SETTINGS_KEYS } from "@/lib/constants";
 import { isMailConfigured, sendMail } from "@/lib/mail";
 import { renderPasswordResetEmail } from "@/lib/mailTemplates";
+import { getTemplateOverride } from "@/lib/emailTemplateSettings";
 import { buildResetUrl, createPasswordResetToken } from "@/lib/passwordReset";
 
 /**
@@ -38,10 +39,13 @@ export async function sendPasswordResetForEmail(email: string): Promise<void> {
 
   const adminDefault = await getSetting(SETTINGS_KEYS.DEFAULT_LOCALE);
   const { token } = await createPasswordResetToken(user.id);
+  const locale = resolveResetEmailLocale(user.locale, adminDefault);
+  const override = await getTemplateOverride("passwordReset", locale);
   const rendered = renderPasswordResetEmail({
-    locale: resolveResetEmailLocale(user.locale, adminDefault),
+    locale,
     url: buildResetUrl(token),
     name: resetEmailName(user.displayName, user.email),
+    override,
   });
   await sendMail({ to: user.email, subject: rendered.subject, html: rendered.html, text: rendered.text });
 }

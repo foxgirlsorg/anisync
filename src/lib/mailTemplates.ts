@@ -2,6 +2,7 @@ import { createTranslator } from "next-intl";
 import en from "../../messages/en.json";
 import ru from "../../messages/ru.json";
 import { defaultLocale, isLocale, type Locale } from "@/i18n/config";
+import { applyPlaceholders, hasPlaceholderValue, PLACEHOLDER_SPLIT } from "@/lib/emailPlaceholders";
 
 /**
  * Email templates. Strings come from the "email" block of messages/*.json. The translator is built
@@ -9,6 +10,25 @@ import { defaultLocale, isLocale, type Locale } from "@/i18n/config";
  */
 
 export type RenderedEmail = { subject: string; html: string; text: string };
+
+/** Email kinds an admin can customise. The SMTP test email is a diagnostic and stays fixed. */
+export const EMAIL_TEMPLATE_KINDS = ["passwordReset"] as const;
+export type EmailTemplateKind = (typeof EMAIL_TEMPLATE_KINDS)[number];
+
+/** Placeholders each kind accepts, in the order the editor lists them. */
+export const EMAIL_PLACEHOLDERS: Record<EmailTemplateKind, readonly string[]> = {
+  passwordReset: ["name", "link", "appName", "expiresIn"],
+};
+
+/** Placeholders a saved message must contain. Without {link} a reset email could not be used. */
+export const EMAIL_REQUIRED_PLACEHOLDERS: Record<EmailTemplateKind, readonly string[]> = {
+  passwordReset: ["link"],
+};
+
+/** Stored text for one template in one locale. Null or blank means the built-in text is used. */
+export type TemplateOverride = { subject?: string | null; body?: string | null };
+
+export const SAMPLE_RESET_LINK = "https://anisync.example/reset-password?token=sample-token";
 
 const MESSAGES: Record<Locale, { email: Record<string, unknown> }> = { en, ru };
 
@@ -40,6 +60,12 @@ export function escapeHtml(value: string): string {
 /** Subjects are single header lines. Strips line breaks so a value can never inject headers. */
 function singleLine(value: string): string {
   return value.replace(/[\r\n]+/g, " ").trim();
+}
+
+/** Stored override text, trimmed, or null when blank. */
+function usableText(value: string | null | undefined): string | null {
+  const trimmed = value?.trim() ?? "";
+  return trimmed === "" ? null : trimmed;
 }
 
 type Translate = (key: string, values?: Record<string, string>) => string;
@@ -139,27 +165,102 @@ function small(text: string): string {
   return `<p style="margin:0;font-family:${FONT};font-size:13px;line-height:20px;color:${COLORS.muted};">${text}</p>`;
 }
 
+/** Clickable link for a {link} placeholder. Both the href and the visible text are escaped. */
+function linkHtml(url: string): string {
+  const escaped = escapeHtml(url);
+  return `<a href="${escaped}" target="_blank" style="color:${COLORS.accent};word-break:break-all;">${escaped}</a>`;
+}
+
+/** One line of message text. Literal text and values are escaped; only {link} becomes an anchor. Unknown tokens stay literal. */
+function inlineHtml(line: string, values: Record<string, string>): string {
+  return line
+    .split(PLACEHOLDER_SPLIT)
+    .map((part) => {
+      const key = /^\{([A-Za-z][A-Za-z0-9]*)\}$/.exec(part)?.[1];
+      if (key === undefined || !hasPlaceholderValue(values, key)) return escapeHtml(part);
+      return key === "link" ? linkHtml(values[key]) : escapeHtml(values[key]);
+    })
+    .join("");
+}
+
+/**
+ * Message text to HTML paragraphs. Blank lines separate paragraphs and single newlines become line
+ * breaks. Placeholders are substituted after escaping the literal text, so values can never add markup.
+ */
+export function messageTextToHtml(template: string, values: Record<string, string>): string {
+  return template
+    .split(/\r?\n[ \t]*\r?\n/)
+    .map((block) => block.trim())
+    .filter((block) => block !== "")
+    .map((block) => paragraph(block.split(/\r?\n/).map((line) => inlineHtml(line, values)).join("<br>")))
+    .join("\n");
+}
+
+/** Built-in subject and message text, with placeholders left in place. The editor starts from these. */
+const TEMPLATE_DEFAULTS: Record<EmailTemplateKind, { subject: (t: Translate) => string; body: (t: Translate) => string }> = {
+  passwordReset: {
+    subject: (t) => t("subject", { appName: "{appName}" }),
+    body: (t) =>
+      [
+        t("greeting", { name: "{name}" }),
+        t("intro", { appName: "{appName}" }),
+        "{link}",
+        t("expiry", { expiresIn: "{expiresIn}" }),
+        t("ignore"),
+      ].join("\n\n"),
+  },
+};
+
+export function defaultTemplateText(kind: EmailTemplateKind, locale: Locale, field: "subject" | "body"): string {
+  return TEMPLATE_DEFAULTS[kind][field](translatorFor(locale, `email.${kind}`));
+}
+
+/** Example values for the editor preview, in the given locale. Not a real account or link. */
+export function sampleTemplateValues(locale: Locale): Record<string, string> {
+  const t = translatorFor(locale, "email.passwordReset");
+  return { name: "Ada", link: SAMPLE_RESET_LINK, appName: DEFAULT_APP_NAME, expiresIn: t("expiresIn") };
+}
+
 export function renderPasswordResetEmail(input: {
   locale: string | null | undefined;
   url: string;
   name?: string | null;
   appName?: string;
+  /** Admin-edited subject and message. Blank fields fall back to the built-in text. */
+  override?: TemplateOverride | null;
 }): RenderedEmail {
   const locale = resolveEmailLocale(input.locale);
   const t = translatorFor(locale, "email.passwordReset");
   const appName = input.appName?.trim() || DEFAULT_APP_NAME;
   const name = input.name?.trim() ?? "";
-  const values = { appName };
+  const values = { appName, name, link: input.url, expiresIn: t("expiresIn") };
+
+  const customSubject = usableText(input.override?.subject);
+  const customBody = usableText(input.override?.body);
+  const preheader = t("preheader");
+  const footer = t("footer", { appName });
+  const defaultSubject = singleLine(t("subject", { appName }));
+  const subject = customSubject === null ? defaultSubject : singleLine(applyPlaceholders(customSubject, values));
+
+  if (customBody !== null) {
+    const html = layout({
+      lang: locale,
+      title: subject,
+      preheader,
+      appName,
+      body: messageTextToHtml(customBody, values),
+      footer: escapeHtml(footer),
+    });
+    const text = [applyPlaceholders(customBody, values), footer].join("\n\n");
+    return { subject, html, text };
+  }
 
   const greeting = name ? t("greeting", { name }) : t("greetingAnonymous");
-  const subject = singleLine(t("subject", values));
-  const preheader = t("preheader");
-  const intro = t("intro", values);
+  const intro = t("intro", { appName });
   const buttonLabel = t("button");
   const fallback = t("fallback");
-  const expiry = t("expiry");
+  const expiry = t("expiry", { expiresIn: values.expiresIn });
   const ignore = t("ignore");
-  const footer = t("footer", values);
 
   const body = [
     paragraph(escapeHtml(greeting), "font-weight:600;"),

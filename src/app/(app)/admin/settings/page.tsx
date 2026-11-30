@@ -1,6 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import LocaleSettings from "@/components/LocaleSettings";
 import SmtpForm from "@/components/SmtpForm";
+import EmailTemplatesForm from "@/components/EmailTemplatesForm";
 
 export default async function AdminSettingsPage() {
   const t = await getTranslations("admin.settings");
@@ -12,6 +13,7 @@ export default async function AdminSettingsPage() {
       </div>
       <LocaleSettings />
       <SmtpForm />
+      <EmailTemplatesForm />
     </div>
   );
 }
