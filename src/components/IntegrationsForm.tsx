@@ -1,6 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { useTranslations } from "next-intl";
+import { addToast, Button, Card, CardBody, CardFooter, CardHeader, Chip, Input, Skeleton, Snippet, Tab, Tabs } from "@heroui/react";
+import { CircleCheck, CircleDashed, KeyRound, Link2, Save, ShieldCheck } from "lucide-react";
+import { SERVICE_LABELS, ServiceId } from "@/lib/constants";
 
 type Settings = {
   mal_client_id: string | null;
@@ -12,7 +16,11 @@ type Settings = {
   shikimori_app_name: string | null;
 };
 
-const EMPTY: Settings = {
+type Values = {
+  [K in keyof Settings]: string;
+};
+
+const EMPTY: Values = {
   mal_client_id: "",
   mal_client_secret: "",
   anilist_client_id: "",
@@ -22,153 +30,251 @@ const EMPTY: Settings = {
   shikimori_app_name: "",
 };
 
+const PROVIDERS: ServiceId[] = ["MAL", "ANILIST", "SHIKIMORI"];
+
+const PROVIDER_KEYS: Record<ServiceId, { id: keyof Values; secret: keyof Values }> = {
+  MAL: { id: "mal_client_id", secret: "mal_client_secret" },
+  ANILIST: { id: "anilist_client_id", secret: "anilist_client_secret" },
+  SHIKIMORI: { id: "shikimori_client_id", secret: "shikimori_client_secret" },
+};
+
+const CONFIGURED_KEY: Record<ServiceId, string> = {
+  MAL: "mal",
+  ANILIST: "anilist",
+  SHIKIMORI: "shikimori",
+};
+
+function subscribeNoop() {
+  return () => {};
+}
+
 export default function IntegrationsForm() {
-  const [values, setValues] = useState<Settings>(EMPTY);
+  const t = useTranslations("admin.integrations");
+  const [values, setValues] = useState<Values>(EMPTY);
   const [configured, setConfigured] = useState<Record<string, boolean>>({});
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
+  const [tab, setTab] = useState<ServiceId>("MAL");
+  // Empty on the server, the real origin on the client (no effect needed).
+  const origin = useSyncExternalStore(subscribeNoop, () => window.location.origin, () => "");
 
   useEffect(() => {
     fetch("/api/settings")
-      .then((r) => r.json())
+      .then((r) => {
+        if (!r.ok) throw new Error();
+        return r.json();
+      })
       .then((data) => {
         // /api/settings reports unset/secret fields as null; coalesce to ""
         // so re-saving the form doesn't send null back for untouched fields.
-        const settings = data.settings ?? {};
+        const settings: Record<string, string | null> = data.settings ?? {};
         setValues({
           ...EMPTY,
           ...Object.fromEntries(Object.entries(settings).map(([k, v]) => [k, v ?? ""])),
         });
         setConfigured(data.configured ?? {});
       })
+      .catch(() => setLoadFailed(true))
       .finally(() => setLoading(false));
   }, []);
 
   async function save() {
     setSaving(true);
-    setMessage(null);
     try {
       const res = await fetch("/api/settings", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(values),
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Failed to save");
-      setMessage("Saved. Secrets are stored but not shown again.");
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || t("saveFailed"));
+      addToast({ title: t("saved"), color: "success", variant: "flat" });
     } catch (err) {
-      setMessage((err as Error).message);
+      addToast({ title: t("saveFailed"), description: (err as Error).message, color: "danger", variant: "flat" });
     } finally {
       setSaving(false);
     }
   }
 
-  if (loading) return <p className="text-sm text-default-500">Loading…</p>;
+  function set(key: keyof Values, value: string) {
+    setValues((s) => ({ ...s, [key]: value }));
+  }
 
   return (
-    <section className="rounded-lg border border-divider bg-content1 p-4">
-      <h2 className="mb-1 font-medium">Integrations</h2>
-      <p className="mb-4 text-sm text-default-500">
-        API credentials for each service. Users can only connect accounts for services configured here.
-      </p>
+    <section aria-labelledby="integrations-heading">
+      <Card className="border border-divider bg-content1 shadow-none">
+        <CardHeader className="flex flex-col items-start gap-1 px-5 pt-5">
+          <h2 id="integrations-heading" className="flex items-center gap-2 font-medium">
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/15 text-primary">
+              <KeyRound size={16} strokeWidth={1.75} aria-hidden="true" />
+            </span>
+            {t("title")}
+          </h2>
+          <p className="text-sm text-default-500">{t("description")}</p>
+        </CardHeader>
 
-      <Provider
-        title="MyAnimeList"
-        configured={configured.mal}
-        idValue={values.mal_client_id ?? ""}
-        secretValue={values.mal_client_secret ?? ""}
-        onIdChange={(v) => setValues((s) => ({ ...s, mal_client_id: v }))}
-        onSecretChange={(v) => setValues((s) => ({ ...s, mal_client_secret: v }))}
-        help="Create an app at myanimelist.net/apiconfig. Redirect URI must be <your app URL>/api/connections/MAL/callback."
-      />
-      <Provider
-        title="AniList"
-        configured={configured.anilist}
-        idValue={values.anilist_client_id ?? ""}
-        secretValue={values.anilist_client_secret ?? ""}
-        onIdChange={(v) => setValues((s) => ({ ...s, anilist_client_id: v }))}
-        onSecretChange={(v) => setValues((s) => ({ ...s, anilist_client_secret: v }))}
-        help="Create an app at anilist.co/settings/developer. Redirect URI: <your app URL>/api/connections/ANILIST/callback."
-      />
-      <Provider
-        title="Shikimori"
-        configured={configured.shikimori}
-        idValue={values.shikimori_client_id ?? ""}
-        secretValue={values.shikimori_client_secret ?? ""}
-        onIdChange={(v) => setValues((s) => ({ ...s, shikimori_client_id: v }))}
-        onSecretChange={(v) => setValues((s) => ({ ...s, shikimori_client_secret: v }))}
-        help="Create an app at shikimori.one/oauth/applications. Redirect URI: <your app URL>/api/connections/SHIKIMORI/callback."
-      >
-        <label className="mt-2 flex flex-col gap-1 text-sm">
-          App name (sent as User-Agent, required by Shikimori)
-          <input
-            value={values.shikimori_app_name ?? ""}
-            onChange={(e) => setValues((s) => ({ ...s, shikimori_app_name: e.target.value }))}
-            className="rounded-md px-3 py-2"
-            placeholder="AniSync"
-          />
-        </label>
-      </Provider>
+        <CardBody className="gap-5 px-5 pb-5 pt-4">
+          {loading ? (
+            <div className="flex flex-col gap-4" aria-hidden="true">
+              <Skeleton className="h-9 w-full max-w-md rounded-medium" />
+              <Skeleton className="h-16 w-full rounded-medium" />
+              <Skeleton className="h-10 w-full rounded-medium" />
+              <Skeleton className="h-10 w-full rounded-medium" />
+            </div>
+          ) : loadFailed ? (
+            <p className="text-sm text-danger">{t("loadFailed")}</p>
+          ) : (
+            <Tabs
+              aria-label={t("title")}
+              selectedKey={tab}
+              onSelectionChange={(key) => setTab(key as ServiceId)}
+              variant="underlined"
+              color="primary"
+              classNames={{ tabList: "w-full flex-wrap gap-2 sm:gap-4", tabContent: "text-sm" }}
+            >
+              {PROVIDERS.map((service) => {
+                const isConfigured = Boolean(configured[CONFIGURED_KEY[service]]);
+                return (
+                  <Tab
+                    key={service}
+                    title={
+                      <span className="flex items-center gap-2">
+                        {SERVICE_LABELS[service]}
+                        <Chip
+                          size="sm"
+                          variant="flat"
+                          color={isConfigured ? "success" : "default"}
+                          startContent={
+                            isConfigured ? (
+                              <CircleCheck size={12} strokeWidth={1.75} aria-hidden="true" />
+                            ) : (
+                              <CircleDashed size={12} strokeWidth={1.75} aria-hidden="true" />
+                            )
+                          }
+                        >
+                          {isConfigured ? t("configured") : t("notConfigured")}
+                        </Chip>
+                      </span>
+                    }
+                  >
+                    <ProviderPanel
+                      service={service}
+                      values={values}
+                      isConfigured={isConfigured}
+                      origin={origin}
+                      onChange={set}
+                    />
+                  </Tab>
+                );
+              })}
+            </Tabs>
+          )}
+        </CardBody>
 
-      <div className="mt-4 flex items-center gap-3">
-        <button
-          onClick={save}
-          disabled={saving}
-          className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50"
-        >
-          {saving ? "Saving…" : "Save"}
-        </button>
-        {message && <span className="text-sm text-default-500">{message}</span>}
-      </div>
+        {!loading && !loadFailed && (
+          <CardFooter className="flex flex-col gap-3 px-5 pb-5 pt-0 sm:flex-row sm:items-center sm:justify-between">
+            <p className="flex items-center gap-2 text-xs text-default-500">
+              <ShieldCheck size={14} strokeWidth={1.75} aria-hidden="true" />
+              {t("secretsNote")}
+            </p>
+            <Button
+              color="primary"
+              fullWidth
+              className="sm:w-fit"
+              isLoading={saving}
+              isDisabled={saving}
+              startContent={!saving && <Save size={16} strokeWidth={1.75} aria-hidden="true" />}
+              onPress={save}
+            >
+              {saving ? t("saving") : t("save")}
+            </Button>
+          </CardFooter>
+        )}
+      </Card>
     </section>
   );
 }
 
-function Provider({
-  title,
-  configured,
-  idValue,
-  secretValue,
-  onIdChange,
-  onSecretChange,
-  help,
-  children,
+function ProviderPanel({
+  service,
+  values,
+  isConfigured,
+  origin,
+  onChange,
 }: {
-  title: string;
-  configured?: boolean;
-  idValue: string;
-  secretValue: string;
-  onIdChange: (v: string) => void;
-  onSecretChange: (v: string) => void;
-  help: string;
-  children?: React.ReactNode;
+  service: ServiceId;
+  values: Values;
+  isConfigured: boolean;
+  origin: string;
+  onChange: (key: keyof Values, value: string) => void;
 }) {
+  const t = useTranslations("admin.integrations");
+  const keys = PROVIDER_KEYS[service];
+  const redirectUri = `${origin}/api/connections/${service}/callback`;
+
   return (
-    <div className="mb-4 border-t border-divider pt-4 first:mt-0 first:border-t-0 first:pt-0">
-      <div className="mb-1 flex items-center gap-2">
-        <h3 className="font-medium">{title}</h3>
-        <span className={`text-xs ${configured ? "text-success" : "text-default-500"}`}>
-          {configured ? "Configured" : "Not configured"}
+    <div className="flex flex-col gap-4 pt-2">
+      <p className="text-sm text-default-500">{t(`help.${service.toLowerCase()}`)}</p>
+
+      <div className="flex flex-col gap-2">
+        <span className="flex items-center gap-2 text-sm font-medium">
+          <Link2 size={14} strokeWidth={1.75} aria-hidden="true" />
+          {t("redirectUri")}
         </span>
+        <div className="min-w-0 max-w-full">
+          {origin ? (
+            <Snippet
+              hideSymbol
+              size="sm"
+              codeString={redirectUri}
+              className="max-w-full bg-default-100"
+              classNames={{ pre: "min-w-0 break-all whitespace-normal font-mono text-xs" }}
+            >
+              {redirectUri}
+            </Snippet>
+          ) : (
+            <Skeleton className="h-9 w-full rounded-medium" />
+          )}
+        </div>
+        <p className="text-xs text-default-500">{t("redirectHint")}</p>
       </div>
-      <p className="mb-2 text-xs text-default-500">{help}</p>
-      <div className="grid gap-2 sm:grid-cols-2">
-        <label className="flex flex-col gap-1 text-sm">
-          Client ID
-          <input value={idValue} onChange={(e) => onIdChange(e.target.value)} className="rounded-md px-3 py-2" />
-        </label>
-        <label className="flex flex-col gap-1 text-sm">
-          Client secret
-          <input
-            value={secretValue}
-            onChange={(e) => onSecretChange(e.target.value)}
-            className="rounded-md px-3 py-2"
-            placeholder={configured ? "•••••••• (unchanged)" : ""}
-          />
-        </label>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Input
+          label={t("clientId")}
+          labelPlacement="outside"
+          variant="bordered"
+          value={values[keys.id]}
+          onValueChange={(v) => onChange(keys.id, v)}
+          autoComplete="off"
+          spellCheck="false"
+        />
+        <Input
+          type="password"
+          label={t("clientSecret")}
+          labelPlacement="outside"
+          variant="bordered"
+          value={values[keys.secret]}
+          onValueChange={(v) => onChange(keys.secret, v)}
+          placeholder={isConfigured ? t("secretKept") : undefined}
+          autoComplete="new-password"
+          spellCheck="false"
+          description={isConfigured ? t("secretKeepHelp") : undefined}
+        />
       </div>
-      {children}
+
+      {service === "SHIKIMORI" && (
+        <Input
+          label={t("appName")}
+          labelPlacement="outside"
+          variant="bordered"
+          value={values.shikimori_app_name}
+          onValueChange={(v) => onChange("shikimori_app_name", v)}
+          placeholder="AniSync"
+          description={t("appNameHelp")}
+        />
+      )}
     </div>
   );
 }
