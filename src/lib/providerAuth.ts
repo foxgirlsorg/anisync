@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/db";
 import { ServiceId } from "@/lib/constants";
+import { importableDisplayName } from "@/lib/displayName";
 import { createOAuthState, OAuthIntent, randomCodeVerifier } from "@/lib/oauthState";
 import { appUrl, getMalCredentials, getAnilistCredentials, getShikimoriCredentials } from "@/lib/settings";
 import * as mal from "@/lib/providers/mal";
@@ -131,11 +132,26 @@ export async function linkToUser(
 
   try {
     await writeConnection(userId, service, tokens, profile);
+    await importDisplayName(userId, profile);
   } catch (err) {
     // A concurrent link for the same external account hits the unique index.
     if ((err as { code?: unknown } | null)?.code === "P2002") throw new OAuthFlowError("alreadyLinked");
     throw err;
   }
+}
+
+/**
+ * Fills a blank displayName from the connected service's username. The write is conditional on the
+ * row still being blank, so a concurrent edit is never overwritten.
+ */
+async function importDisplayName(userId: string, profile: ExternalProfile) {
+  const user = await prisma.user.findUnique({ where: { id: userId }, select: { displayName: true } });
+  const name = importableDisplayName(user?.displayName, profile);
+  if (!name) return;
+  await prisma.user.updateMany({
+    where: { id: userId, OR: [{ displayName: null }, { displayName: "" }] },
+    data: { displayName: name },
+  });
 }
 
 async function writeConnection(
@@ -189,7 +205,7 @@ async function loginOrRegister(service: ServiceId, tokens: OAuthCredentials, pro
 
   const user = await prisma.$transaction(async (tx) => {
     const created = await tx.user.create({
-      data: { email: null, passwordHash: null, isAdmin: false, displayName: profile.externalUsername },
+      data: { email: null, passwordHash: null, isAdmin: false, displayName: importableDisplayName(null, profile) },
     });
     await tx.syncConfig.create({ data: { userId: created.id, sourceService: service } });
     await tx.serviceConnection.create({
