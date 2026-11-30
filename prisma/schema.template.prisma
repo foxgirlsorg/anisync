@@ -25,6 +25,8 @@ model User {
   locale       String?
   isAdmin      Boolean  @default(false)
   createdAt    DateTime @default(now())
+  // Set whenever the password changes. Sessions issued before this instant are rejected (see src/lib/sessionFreshness.ts).
+  passwordChangedAt DateTime?
 
   connections          ServiceConnection[]
   syncConfig           SyncConfig?

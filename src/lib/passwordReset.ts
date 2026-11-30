@@ -75,7 +75,8 @@ export async function consumeResetToken(
       });
       if (claimed.count !== 1) return false;
 
-      await tx.user.update({ where: { id: row.userId }, data: { passwordHash } });
+      // passwordChangedAt revokes sessions issued before this change (see src/lib/sessionFreshness.ts).
+      await tx.user.update({ where: { id: row.userId }, data: { passwordHash, passwordChangedAt: now } });
       await tx.passwordResetToken.updateMany({
         where: { userId: row.userId, usedAt: null },
         data: { usedAt: now },

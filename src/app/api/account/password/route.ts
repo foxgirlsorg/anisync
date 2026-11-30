@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
-import { hashPassword, requireUser, verifyPassword } from "@/lib/auth";
+import { hashPassword, requireUser, setSessionCookie, verifyPassword } from "@/lib/auth";
 import { handleApiError } from "@/lib/apiError";
 import { passwordChangeSchema } from "@/lib/accountValidation";
 
@@ -31,7 +31,10 @@ export async function PUT(req: NextRequest) {
     }
 
     const passwordHash = await hashPassword(parsed.data.newPassword);
-    await prisma.user.update({ where: { id: user.id }, data: { passwordHash } });
+    const passwordChangedAt = new Date();
+    await prisma.user.update({ where: { id: user.id }, data: { passwordHash, passwordChangedAt } });
+    // Every other session of this account is now revoked. Re-issue this one so the caller stays signed in.
+    await setSessionCookie(user.id);
 
     return NextResponse.json({ ok: true });
   } catch (err) {
