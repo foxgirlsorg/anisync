@@ -19,8 +19,9 @@ datasource db {
 
 model User {
   id           String   @id @default(cuid())
-  email        String   @unique
-  passwordHash String
+  email        String?  @unique
+  passwordHash String?
+  displayName  String?
   isAdmin      Boolean  @default(false)
   createdAt    DateTime @default(now())
 
@@ -44,6 +45,10 @@ model ServiceConnection {
   updatedAt        DateTime  @updatedAt
 
   @@unique([userId, service])
+  // One local account per external provider identity. externalUserId is
+  // nullable, and NULLs never collide in a unique index, so connections
+  // without an external id are unaffected.
+  @@unique([service, externalUserId])
 }
 
 model SyncConfig {
