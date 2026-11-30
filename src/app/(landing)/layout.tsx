@@ -448,18 +448,21 @@ html body main > section.section.g2 .grid:last-child { align-self: auto; flex: n
 html body main > section.section.g2 > .wrap > .group > .grid + .grid { margin-top: var(--s-4, 24px); }
 #app.bg-halo { min-height: 0; }
 /* The intro words sit centred against the hero picture, and the closing button centres against its text. */
-html body .hero--collage .hero__text { align-self: center; }
-html body .hero--collage .hero__grid { align-items: center; }
+@media (min-width: 1024px) {
+  html body .hero--collage .hero__text { align-self: center; }
+  html body .hero--collage .hero__grid { align-items: center; }
+}
+html body .hero__art { width: 100%; }
 html body .closing .section-head--split { align-items: center; }
 /* Hero art: the window and the run card stack in normal flow (the card overlaps the window's foot by a fixed
    amount), so nothing is positioned over or cut by anything else at any width. */
 html body .hero__art {
-  display: flex; flex-direction: column; align-items: flex-start; gap: 0;
+  display: flex; flex-direction: column; align-items: stretch; gap: 0;
   height: auto; min-height: 0; flex: none; padding: 24px; margin-top: 0;
 }
 html body .hero__art > .ly-piece { position: relative; left: auto; top: auto; right: auto; bottom: auto; }
-html body .hero__art > .ly-piece--main { width: 100%; max-width: 560px; z-index: 1; }
-html body .hero__art > .ly-piece--note { width: min(320px, 100%); margin: -52px 0 0 20px; z-index: 2; }
+html body .hero__art > .ly-piece--main { width: 100%; max-width: none; z-index: 1; }
+html body .hero__art > .ly-piece--note { width: min(340px, 100%); align-self: flex-end; margin: -52px 40px 0 0; z-index: 2; }
 html body .hero__art .d-page { padding-bottom: 68px; }
 html body .hero__art .d-svc__btn { display: none; }
 @container (max-width: 520px) { .hero__art .d-nav { gap: 12px; padding: 0 12px; } .hero__art .d-nav__links { gap: 12px; } .hero__art .d-nav__link svg { display: none; } }
