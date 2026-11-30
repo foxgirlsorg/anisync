@@ -1,6 +1,15 @@
 #!/bin/sh
 set -e
 
+# The Prisma client is inlined into the Next.js bundle at build time, so an
+# image only works with the DB_PROVIDER it was built for. Fail fast with a
+# clear message instead of starting and returning 500s on every auth request.
+RUNTIME_DB_PROVIDER="${DB_PROVIDER:-sqlite}"
+if [ -n "$BUILT_DB_PROVIDER" ] && [ "$RUNTIME_DB_PROVIDER" != "$BUILT_DB_PROVIDER" ]; then
+  echo "ERROR: Image was built for $BUILT_DB_PROVIDER but DB_PROVIDER=$RUNTIME_DB_PROVIDER; rebuild with docker compose build" >&2
+  exit 1
+fi
+
 # docker-compose.yml bind-mounts the host's ./db directory to
 # /app/prisma/data — that's the ONLY path in this container that survives a
 # rebuild/recreate. If DATABASE_URL (from .env) doesn't point in there for

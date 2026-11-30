@@ -79,6 +79,15 @@ To use MariaDB instead of SQLite:
 docker compose --profile mariadb up -d --build
 ```
 
+`DB_PROVIDER` is baked into the image at build time (the Prisma client is
+inlined into the Next.js bundle), so changing it in `.env` requires a rebuild:
+`docker compose build`, then `docker compose up -d`. If the image was built for
+one provider and started with another, the container exits with
+`Image was built for X but DB_PROVIDER=Y; rebuild with docker compose build`.
+
+`JWT_SECRET` is required and must be at least 16 characters; the app will not
+start without it.
+
 ### Local development (no Docker)
 
 ```bash
@@ -100,9 +109,9 @@ npm run worker
 
 | Variable | Default | Description |
 |---|---|---|
-| `DB_PROVIDER` | `sqlite` | `sqlite` or `mysql` (MariaDB-compatible) |
+| `DB_PROVIDER` | `sqlite` | `sqlite` or `mysql` (MariaDB-compatible). Build-time for Docker: change it, then `docker compose build` |
 | `DATABASE_URL` | `file:./dev.db` | Connection string matching `DB_PROVIDER` — see `.env.example` for the Docker/sqlite/MariaDB variants |
-| `JWT_SECRET` | — | Long random string signing session cookies; generate with `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"` |
+| `JWT_SECRET` | — | Required, at least 16 characters. Long random string signing session cookies; generate with `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"` |
 | `APP_URL` | `http://localhost:3000` | Public origin used to build OAuth redirect URIs |
 | `MARIADB_PASSWORD` / `MARIADB_ROOT_PASSWORD` | — | Only used by the `db` service under `docker compose --profile mariadb` |
 
