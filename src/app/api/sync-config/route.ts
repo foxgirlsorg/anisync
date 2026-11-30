@@ -59,8 +59,11 @@ export async function PUT(req: NextRequest) {
       update: { sourceService: body.sourceService, autoSyncEnabled: body.autoSyncEnabled },
     });
 
+    // AniLiberty only stores anime, so manga is forced off whatever the client sent.
+    const destinations = body.destinations.map((d) => (d.service === "ANILIBERTY" ? { ...d, importManga: false } : d));
+
     await prisma.$transaction(
-      body.destinations.map((d) =>
+      destinations.map((d) =>
         prisma.syncDestinationConfig.upsert({
           where: { syncConfigId_service: { syncConfigId: config.id, service: d.service } },
           create: { ...d, syncConfigId: config.id },

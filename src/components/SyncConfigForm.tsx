@@ -66,6 +66,22 @@ const FIELD_KEYS = [
 ] as const;
 type FieldKey = (typeof FIELD_KEYS)[number];
 
+/**
+ * Toggles AniLiberty cannot carry, either as a destination (anime status and ratings only) or as a
+ * source (no progress, dates, notes, manga). The engine forces these off, so they are hidden rather
+ * than shown as toggles that do nothing. Their stored values are left alone.
+ */
+const ANILIBERTY_UNSUPPORTED_KEYS: readonly FieldKey[] = [
+  "importManga",
+  "importProgress",
+  "importNotes",
+  "importCustomLists",
+  "importStartDate",
+  "importFinishDate",
+  "importRewatches",
+  "importPriority",
+];
+
 export default function SyncConfigForm({
   connectedServices,
   sourceService: initialSource,
@@ -92,9 +108,9 @@ export default function SyncConfigForm({
     setDestinations((ds) => ds.map((d) => (d.service === service ? { ...d, ...patch } : d)));
   }
 
-  function setFields(service: string, selected: string[]) {
+  function setFields(service: string, visibleKeys: readonly FieldKey[], selected: string[]) {
     const patch: Partial<Record<FieldKey, boolean>> = {};
-    for (const key of FIELD_KEYS) patch[key] = selected.includes(key);
+    for (const key of visibleKeys) patch[key] = selected.includes(key);
     updateDest(service, patch as Partial<Destination>);
   }
 
@@ -224,6 +240,17 @@ export default function SyncConfigForm({
         const dest = destinations.find((d) => d.service === service);
         if (!dest) return null;
         const name = SERVICE_LABELS[service as ServiceId];
+        const hiddenKeys =
+          service === "ANILIBERTY" || sourceService === "ANILIBERTY" ? ANILIBERTY_UNSUPPORTED_KEYS : [];
+        const visibleKeys = FIELD_KEYS.filter((key) => !hiddenKeys.includes(key));
+        // AniLiberty as source: a destructive pass would remove most of the list, so it is locked off.
+        const destructiveLocked = sourceService === "ANILIBERTY";
+        const aniliberty =
+          service === "ANILIBERTY"
+            ? t("aniliberty.note")
+            : sourceService === "ANILIBERTY"
+              ? t("fromAniliberty.note")
+              : null;
         return (
           <Card key={service} className="border border-divider bg-content1 shadow-none">
             <CardHeader className="flex items-center gap-3 px-5 pt-5">
@@ -240,6 +267,8 @@ export default function SyncConfigForm({
             </CardHeader>
 
             <CardBody className="gap-5 px-5 py-4">
+              {aniliberty && <Alert color="primary" variant="flat" title={aniliberty} />}
+
               <div className="flex items-center justify-between gap-4">
                 <div className="flex min-w-0 items-center gap-3">
                   <Power size={18} strokeWidth={1.75} className="shrink-0 text-default-500" aria-hidden="true" />
@@ -262,11 +291,12 @@ export default function SyncConfigForm({
                 title={t("destination.destructiveTitle")}
                 description={
                   <div className="flex flex-col gap-3">
-                    <p>{t("destination.destructiveWarning")}</p>
+                    <p>{destructiveLocked ? t("fromAniliberty.noDestructive") : t("destination.destructiveWarning")}</p>
                     <Switch
                       size="sm"
                       color="danger"
-                      isSelected={dest.destructive}
+                      isDisabled={destructiveLocked}
+                      isSelected={dest.destructive && !destructiveLocked}
                       onValueChange={(value) => updateDest(service, { destructive: value })}
                     >
                       {t("destination.destructiveToggle")}
@@ -277,11 +307,11 @@ export default function SyncConfigForm({
 
               <CheckboxGroup
                 label={t("destination.fieldsTitle")}
-                value={FIELD_KEYS.filter((key) => dest[key])}
-                onValueChange={(selected) => setFields(service, selected)}
+                value={visibleKeys.filter((key) => dest[key])}
+                onValueChange={(selected) => setFields(service, visibleKeys, selected)}
                 classNames={{ wrapper: "grid grid-cols-1 gap-2 sm:grid-cols-2", label: "mb-2 text-sm font-medium text-foreground" }}
               >
-                {FIELD_KEYS.map((key) => (
+                {visibleKeys.map((key) => (
                   <Checkbox
                     key={key}
                     value={key}

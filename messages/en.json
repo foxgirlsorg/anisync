@@ -219,6 +219,13 @@
         "importPriority": "Priority (MAL only)"
       }
     },
+    "aniliberty": {
+      "note": "AniLiberty stores anime status and, if enabled, ratings only. Manga, progress, dates, notes, rewatches, priority and custom lists aren't synced to it."
+    },
+    "fromAniliberty": {
+      "note": "AniLiberty provides anime status only, plus ratings when enabled. Progress, dates and notes aren't synced from it, so those options are hidden here. Manga isn't read from it either.",
+      "noDestructive": "Destructive sync is off while AniLiberty is the source. Its catalog is small, so removing titles that aren't in it would wipe most of this list."
+    },
     "empty": {
       "title": "Connect an account first",
       "body": "Sync needs at least one connected account. Connect one on the dashboard, then come back here.",
