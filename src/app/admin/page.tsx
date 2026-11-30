@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { getAdminStats } from "@/lib/adminStats";
 import AdminStats from "@/components/AdminStats";
+import AdminUsers from "@/components/AdminUsers";
 import LocaleSettings from "@/components/LocaleSettings";
 import IntegrationsForm from "@/components/IntegrationsForm";
 
@@ -15,6 +16,7 @@ export default async function AdminPage() {
   return (
     <div className="flex flex-col gap-6">
       <AdminStats stats={stats} />
+      <AdminUsers />
       <LocaleSettings />
       <IntegrationsForm />
     </div>

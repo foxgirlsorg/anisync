@@ -382,6 +382,78 @@
         "apiBaseInvalid": "Enter an https URL."
       }
     },
-    "noEmail": "No email"
+    "noEmail": "No email",
+    "users": {
+      "title": "Users",
+      "subtitle": "Read-only list of accounts. Tokens are never shown.",
+      "total": "{count, plural, one {# user} other {# users}}",
+      "search": {
+        "label": "Search users",
+        "placeholder": "Search by email or name"
+      },
+      "columns": {
+        "user": "User",
+        "method": "Sign-up",
+        "services": "Services",
+        "joined": "Joined",
+        "sync": "Sync",
+        "runs": "Runs"
+      },
+      "method": {
+        "password": "Password",
+        "provider": "Provider"
+      },
+      "admin": "Admin",
+      "unnamed": "Unnamed user",
+      "noEmail": "No email",
+      "noServices": "No services",
+      "noSource": "No source set",
+      "autoSyncOn": "Auto-sync on",
+      "autoSyncOff": "Auto-sync off",
+      "runs": "{count, plural, =0 {No runs} one {# run} other {# runs}}",
+      "status": {
+        "success": "Success",
+        "error": "Failed",
+        "running": "Running"
+      },
+      "emptySearch": "No users match “{query}”.",
+      "empty": "No users yet.",
+      "error": "Couldn't load users.",
+      "retry": "Try again",
+      "loading": "Loading users…",
+      "pagination": "User pages"
+    },
+    "registrations": {
+      "title": "Registrations",
+      "subtitle": "Sign-ups over time, how people sign up, and what they do next.",
+      "today": "Today so far",
+      "last7d": "Last 7 days",
+      "last30d": "Last 30 days",
+      "allTime": "All time",
+      "allTimeHint": "Every account ever created",
+      "change": "{change} vs previous period",
+      "noBaseline": "No sign-ups in the previous period",
+      "weekly": "Sign-ups per week",
+      "weeklySubtitle": "Last 12 weeks (weeks start Monday, UTC)",
+      "weeklyLabel": "Sign-ups per week, last 12 weeks",
+      "weeklyEmpty": "No sign-ups in the last 12 weeks.",
+      "percent": "{value}%",
+      "methods": {
+        "title": "Sign-up method",
+        "password": "Password",
+        "provider": "Provider"
+      },
+      "providerServices": "Provider sign-ups by service",
+      "noProviders": "No provider sign-ups yet.",
+      "unknownService": "No service set",
+      "providerNote": "The service is the user's source account, so it can differ from the provider they signed in with.",
+      "conversion": {
+        "title": "Conversion",
+        "subtitle": "Share of all users",
+        "connected": "Connected at least one service",
+        "synced": "Ran at least one sync",
+        "of": "{count} of {total}"
+      }
+    }
   }
 }
