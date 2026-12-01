@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-import { SERVICES, RATING_ROUND_MODES } from "@/lib/constants";
+import { SYNC_SERVICES, RATING_ROUND_MODES } from "@/lib/constants";
 import { handleApiError } from "@/lib/apiError";
 
 export async function GET() {
@@ -21,7 +21,7 @@ export async function GET() {
 }
 
 const destinationSchema = z.object({
-  service: z.enum(SERVICES),
+  service: z.enum(SYNC_SERVICES),
   enabled: z.boolean(),
   destructive: z.boolean(),
   importAnime: z.boolean(),
@@ -39,7 +39,7 @@ const destinationSchema = z.object({
 });
 
 const schema = z.object({
-  sourceService: z.enum(SERVICES).nullable(),
+  sourceService: z.enum(SYNC_SERVICES).nullable(),
   autoSyncEnabled: z.boolean(),
   destinations: z.array(destinationSchema),
 });
@@ -59,8 +59,11 @@ export async function PUT(req: NextRequest) {
       update: { sourceService: body.sourceService, autoSyncEnabled: body.autoSyncEnabled },
     });
 
+    // AniLiberty only stores anime, so manga is forced off whatever the client sent.
+    const destinations = body.destinations.map((d) => (d.service === "ANILIBERTY" ? { ...d, importManga: false } : d));
+
     await prisma.$transaction(
-      body.destinations.map((d) =>
+      destinations.map((d) =>
         prisma.syncDestinationConfig.upsert({
           where: { syncConfigId_service: { syncConfigId: config.id, service: d.service } },
           create: { ...d, syncConfigId: config.id },

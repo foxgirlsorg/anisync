@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/db";
-import { ServiceId, RatingRoundMode } from "@/lib/constants";
+import { isSyncService, ServiceId, RatingRoundMode } from "@/lib/constants";
 import { getFreshAccessToken } from "@/lib/providers/connection";
 import { getShikimoriCredentials } from "@/lib/settings";
 import { createLogger } from "@/lib/logger";
@@ -8,9 +8,64 @@ import type { NormalizedEntry, SkippedEntry } from "@/lib/providers/types";
 import * as mal from "@/lib/providers/mal";
 import * as anilist from "@/lib/providers/anilist";
 import * as shikimori from "@/lib/providers/shikimori";
+import {
+  AnilibertyAuthError,
+  addToCollections,
+  deleteRating,
+  getCollectionRead,
+  getRating,
+  removeFromCollections,
+  setRating,
+  type CollectionEntry,
+} from "@/lib/providers/aniliberty";
+import { loadCatalogIndex, type CatalogIndex } from "@/lib/providers/anilibertyIndex";
+import {
+  buildAnilibertySourceEntries,
+  chunkItems,
+  destinationErrorReason,
+  destructiveBlockReason,
+  effectiveDestination,
+  planAnilibertyWrite,
+  ratingReadAllowed,
+  ratingReadPlan,
+  releasesToRemove,
+  SOURCE_RATING_FETCH_LIMIT,
+  targetForMal,
+  unknownRowSkips,
+  withSourceSkipped,
+  writeFieldsFor,
+  type AnilibertyWritePlan,
+} from "@/lib/sync/rules";
 import type { SyncDestinationConfig, ServiceConnection } from "@/generated/prisma";
 
 const log = createLogger("sync");
+
+/**
+ * A "running" SyncRun younger than this blocks a new run for the same user. Older ones are
+ * treated as dead (the process crashed before finishing) and no longer block anything.
+ */
+export const ACTIVE_RUN_WINDOW_MS = 30 * 60 * 1000;
+
+/** Maximum skipped entries stored per destination result. The true count still goes to `skipped`. */
+export const MAX_STORED_SKIPPED_ENTRIES = 500;
+
+/** Earliest `startedAt` a "running" run may have and still count as active at `now`. */
+export function activeRunWindowStart(now: Date): Date {
+  return new Date(now.getTime() - ACTIVE_RUN_WINDOW_MS);
+}
+
+/** Keeps at most `limit` entries, in their original order. */
+export function capSkippedEntries<T>(entries: T[], limit: number = MAX_STORED_SKIPPED_ENTRIES): T[] {
+  return entries.length > limit ? entries.slice(0, limit) : entries;
+}
+
+/** Thrown by runSync when the user already has an active run. Routes map it to HTTP 409. */
+export class SyncAlreadyRunningError extends Error {
+  constructor() {
+    super("A sync is already running for this account. Wait for it to finish before starting another.");
+    this.name = "SyncAlreadyRunningError";
+  }
+}
 
 type DestinationResult = {
   created: number;
@@ -65,16 +120,20 @@ function diffFields(desired: NormalizedEntry, existing: NormalizedEntry, fields:
   return diffs;
 }
 
-async function fetchSourceEntries(service: ServiceId, conn: ServiceConnection): Promise<NormalizedEntry[]> {
+/** `incomplete` is set when the source read was partial; destructive passes are then not run. */
+type SourceFetch = { entries: NormalizedEntry[]; sourceSkipped: SkippedEntry[]; incomplete?: boolean };
+
+async function fetchSourceEntries(service: ServiceId, conn: ServiceConnection, destinations: SyncDestinationConfig[]): Promise<SourceFetch> {
+  if (service === "ANILIBERTY") return fetchAnilibertySource(conn, destinations);
   const token = await getFreshAccessToken(conn.userId, service);
   if (service === "MAL") {
     const [anime, manga] = await Promise.all([mal.fetchAnimeList(token), mal.fetchMangaList(token)]);
-    return [...anime, ...manga];
+    return { entries: [...anime, ...manga], sourceSkipped: [] };
   }
   if (service === "ANILIST") {
     const userId = Number(conn.externalUserId);
     const [anime, manga] = await Promise.all([anilist.fetchAnimeList(token, userId), anilist.fetchMangaList(token, userId)]);
-    return [...anime, ...manga];
+    return { entries: [...anime, ...manga], sourceSkipped: [] };
   }
   const creds = await getShikimoriCredentials();
   if (!creds) throw new Error("Shikimori credentials are not configured");
@@ -82,7 +141,53 @@ async function fetchSourceEntries(service: ServiceId, conn: ServiceConnection): 
     shikimori.fetchAnimeList(token, conn.externalUserId!, creds.appName),
     shikimori.fetchMangaList(token, conn.externalUserId!, creds.appName),
   ]);
-  return [...anime, ...manga];
+  return { entries: [...anime, ...manga], sourceSkipped: [] };
+}
+
+/**
+ * AniLiberty as SOURCE. Collections carry no progress, dates, notes or manga, so entries are
+ * status-only (effectiveDestination forces the matching destination flags off for the run).
+ * Ratings are read one release at a time, and only when some destination imports ratings. Above
+ * SOURCE_RATING_FETCH_LIMIT they are not read and the run continues with statuses only.
+ * Releases that cannot be mapped to a MAL id come back as `sourceSkipped`, never silently dropped.
+ */
+async function fetchAnilibertySource(conn: ServiceConnection, destinations: SyncDestinationConfig[]): Promise<SourceFetch> {
+  const token = await getFreshAccessToken(conn.userId, "ANILIBERTY");
+  const [index, read] = await Promise.all([loadCatalogIndex(), getCollectionRead(token)]);
+  const collections = read.entries;
+  const base = buildAnilibertySourceEntries(collections, index);
+  const unknownSkips = unknownRowSkips(read.unknownRows, index);
+
+  const wantsRatings = destinations.some((d) => d.enabled && d.service !== "ANILIBERTY" && d.importAnime && d.importRatings);
+  const plan = ratingReadPlan(base.entries.length, wantsRatings);
+  if (plan.tooMany) {
+    log.warn("too many AniLiberty ratings to read, syncing statuses only", {
+      releases: base.entries.length,
+      limit: SOURCE_RATING_FETCH_LIMIT,
+    });
+  }
+  let scores: Map<number, number | null> | undefined;
+  if (plan.read) {
+    scores = new Map();
+    for (const entry of base.entries) {
+      const releaseId = base.releaseIdByMal.get(entry.malId)!;
+      try {
+        scores.set(releaseId, await getRating(token, releaseId));
+      } catch (err) {
+        if (err instanceof AnilibertyAuthError) throw err;
+        // Left unknown: the engine will neither write nor diff this entry's score.
+        log.warn("rating read failed, score left unknown", { releaseId, error: (err as Error).message });
+      }
+    }
+  }
+
+  const built = scores ? buildAnilibertySourceEntries(collections, index, scores) : base;
+  return {
+    entries: built.entries,
+    sourceSkipped: [...built.skipped, ...unknownSkips],
+    // Rows that were not read mean the list is partial, so removals based on it are unsafe.
+    incomplete: read.unknownRows.length > 0,
+  };
 }
 
 function filterForDestination(entries: NormalizedEntry[], dest: SyncDestinationConfig): NormalizedEntry[] {
@@ -108,12 +213,13 @@ async function applyToMal(entries: NormalizedEntry[], conn: ServiceConnection, d
     customLists: dest.importCustomLists,
   };
   for (const entry of entries) {
+    const fields = writeFieldsFor(entry, writeFields);
     const existing = existingByKey.get(`${entry.mediaKind}:${entry.malId}`);
     let diffs: string[] = [];
     if (existing) {
-      const scoreTarget = writeFields.score ? universalToTenPointInt(entry.score, writeFields.ratingRoundMode) : null;
+      const scoreTarget = fields.score ? universalToTenPointInt(entry.score, fields.ratingRoundMode) : null;
       if (scoreTarget != null && scoreTarget !== Math.round(existing.score)) diffs.push("score");
-      diffs = diffs.concat(diffFields(entry, existing, writeFields));
+      diffs = diffs.concat(diffFields(entry, existing, fields));
       if (diffs.length === 0) {
         result.unchanged++;
         continue;
@@ -126,7 +232,7 @@ async function applyToMal(entries: NormalizedEntry[], conn: ServiceConnection, d
         title: entry.title,
         diffs: existing ? diffs : undefined,
       });
-      await mal.upsertEntry(token, entry, writeFields);
+      await mal.upsertEntry(token, entry, fields);
       if (existing) result.updated++;
       else result.created++;
     } catch (err) {
@@ -203,6 +309,7 @@ async function applyToAnilist(
   };
 
   for (const entry of entries) {
+    const fields = writeFieldsFor(entry, writeFields);
     const mediaIds = entry.mediaKind === "ANIME" ? animeMediaIds : mangaMediaIds;
     const existing = existingByKind[entry.mediaKind].get(entry.malId);
     const mediaId = mediaIds.get(entry.malId);
@@ -213,12 +320,12 @@ async function applyToAnilist(
     }
     let diffs: string[] = [];
     if (existing) {
-      const scoreTarget = writeFields.score
-        ? universalToAnilistScore(entry.score, destScoreFormat, writeFields.ratingRoundMode)
+      const scoreTarget = fields.score
+        ? universalToAnilistScore(entry.score, destScoreFormat, fields.ratingRoundMode)
         : null;
-      const currentScore = writeFields.score ? universalToAnilistScore(existing.score, destScoreFormat, "NEAREST") : null;
+      const currentScore = fields.score ? universalToAnilistScore(existing.score, destScoreFormat, "NEAREST") : null;
       if (scoreTarget != null && Math.abs(scoreTarget - currentScore!) > 0.05) diffs.push("score");
-      diffs = diffs.concat(diffFields(entry, existing, writeFields));
+      diffs = diffs.concat(diffFields(entry, existing, fields));
       if (diffs.length === 0) {
         result.unchanged++;
         continue;
@@ -231,7 +338,7 @@ async function applyToAnilist(
         title: entry.title,
         diffs: existing ? diffs : undefined,
       });
-      await anilist.upsertEntry(token, mediaId, entry, destScoreFormat, writeFields);
+      await anilist.upsertEntry(token, mediaId, entry, destScoreFormat, fields);
       if (existing) result.updated++;
       else result.created++;
     } catch (err) {
@@ -304,14 +411,15 @@ async function applyToShikimori(
   };
 
   for (const entry of entries) {
+    const fields = writeFieldsFor(entry, writeFields);
     const existingMap = existingByKind[entry.mediaKind];
     const rateIdMap = rateIdByKind[entry.mediaKind];
     const existing = existingMap.get(entry.malId);
     let diffs: string[] = [];
     if (existing) {
-      const scoreTarget = writeFields.score ? universalToTenPointInt(entry.score, writeFields.ratingRoundMode) : null;
+      const scoreTarget = fields.score ? universalToTenPointInt(entry.score, fields.ratingRoundMode) : null;
       if (scoreTarget != null && scoreTarget !== Math.round(existing.score)) diffs.push("score");
-      diffs = diffs.concat(diffFields(entry, existing, writeFields));
+      diffs = diffs.concat(diffFields(entry, existing, fields));
       if (diffs.length === 0) {
         result.unchanged++;
         continue;
@@ -320,7 +428,7 @@ async function applyToShikimori(
     try {
       if (existing) {
         log.info("updating entry", { destination: "SHIKIMORI", malId: entry.malId, title: entry.title, diffs });
-        await shikimori.updateEntry(token, creds.appName, rateIdMap.get(entry.malId)!, entry, writeFields);
+        await shikimori.updateEntry(token, creds.appName, rateIdMap.get(entry.malId)!, entry, fields);
         result.updated++;
       } else {
         const targetId = await shikimori.resolveShikimoriId(token, creds.appName, entry.malId, entry.mediaKind);
@@ -330,7 +438,7 @@ async function applyToShikimori(
           continue;
         }
         log.info("creating entry", { destination: "SHIKIMORI", malId: entry.malId, title: entry.title });
-        await shikimori.createEntry(token, creds.appName, conn.externalUserId!, targetId, entry, writeFields);
+        await shikimori.createEntry(token, creds.appName, conn.externalUserId!, targetId, entry, fields);
         result.created++;
       }
     } catch (err) {
@@ -359,23 +467,202 @@ async function applyToShikimori(
   return result;
 }
 
+/**
+ * AniLiberty as DESTINATION. Anime only (manga is forced off by effectiveDestination).
+ * Status is synced; the score only when importRatings is on. Current ratings are read only for
+ * releases already in the user's collections, capped at SOURCE_RATING_FETCH_LIMIT reads per run.
+ * Failures are contained: whatever was written before an error keeps its counts, and only the
+ * entries whose writes did not complete are marked skipped.
+ */
+async function applyToAniliberty(entries: NormalizedEntry[], conn: ServiceConnection, dest: SyncDestinationConfig): Promise<DestinationResult> {
+  const token = await getFreshAccessToken(conn.userId, "ANILIBERTY");
+  const index: CatalogIndex = await loadCatalogIndex();
+  const current: CollectionEntry[] = (await getCollectionRead(token)).entries;
+  const currentByRelease = new Map(current.map((c) => [c.releaseId, c.type]));
+
+  const result: DestinationResult = { created: 0, updated: 0, unchanged: 0, skipped: 0, skippedEntries: [] };
+  const skip = (entry: NormalizedEntry, reason: string) => {
+    result.skipped++;
+    result.skippedEntries.push({ malId: entry.malId, title: entry.title, reason });
+  };
+  const writeFields = {
+    status: dest.importStatus,
+    score: dest.importRatings,
+    ratingRoundMode: dest.ratingRoundMode as RatingRoundMode,
+  };
+
+  type Pending = { entry: NormalizedEntry; releaseId: number; plan: Exclude<AnilibertyWritePlan, { kind: "unchanged" }> };
+  const pending: Pending[] = [];
+  let ratingReads = 0;
+  let ratingCapLogged = false;
+
+  // Pass 1: decide per entry. Current ratings are read lazily, and only up to the cap.
+  for (const entry of entries) {
+    if (entry.mediaKind !== "ANIME") continue; // AniLiberty is anime-only
+    const target = targetForMal(index, entry.malId);
+    if (target.kind === "skip") {
+      skip(entry, target.reason);
+      continue;
+    }
+    const fields = writeFieldsFor(entry, writeFields);
+    let scoreTarget = fields.score ? universalToTenPointInt(entry.score, fields.ratingRoundMode) : undefined;
+    const existingType = currentByRelease.get(target.releaseId);
+
+    let currentScore: number | null | undefined;
+    if (existingType && scoreTarget !== undefined) {
+      if (!ratingReadAllowed(ratingReads)) {
+        // Over the cap: this entry's score is left untouched, its status is still synced.
+        if (!ratingCapLogged) {
+          log.warn("rating read limit reached, leaving remaining scores untouched", { destination: "ANILIBERTY", limit: SOURCE_RATING_FETCH_LIMIT });
+          ratingCapLogged = true;
+        }
+        scoreTarget = undefined;
+      } else {
+        ratingReads++;
+        try {
+          currentScore = await getRating(token, target.releaseId);
+        } catch (err) {
+          if (err instanceof AnilibertyAuthError) throw err; // nothing has been written yet
+          skip(entry, `Could not read the current AniLiberty rating: ${(err as Error).message}`);
+          continue;
+        }
+      }
+    }
+
+    const plan = planAnilibertyWrite({
+      desiredStatus: entry.status,
+      existingType,
+      writeStatus: fields.status,
+      scoreTarget,
+      currentScore,
+    });
+    if (plan.kind === "unchanged") {
+      result.unchanged++;
+      continue;
+    }
+    const diffs: string[] = [];
+    if (plan.collectionType) diffs.push("status");
+    if (plan.rating) diffs.push("score");
+    log.info(plan.kind === "update" ? "updating entry" : "creating entry", {
+      destination: "ANILIBERTY",
+      malId: entry.malId,
+      title: entry.title,
+      diffs: plan.kind === "update" ? diffs : undefined,
+    });
+    pending.push({ entry, releaseId: target.releaseId, plan });
+  }
+
+  // Pass 2: collection writes in batches, then ratings one release at a time. Each step is contained:
+  // a failure marks only the entries it affects, and an auth failure stops the remaining steps
+  // (they would fail the same way) without discarding what was already written.
+  const failures = new Map<Pending, string>();
+  let halted: string | null = null;
+  const statusWrites = pending.filter((p) => p.plan.collectionType);
+  for (const batch of chunkItems(statusWrites, 100)) {
+    if (halted) {
+      for (const p of batch) failures.set(p, halted);
+      continue;
+    }
+    try {
+      await addToCollections(
+        token,
+        batch.map((p) => ({ releaseId: p.releaseId, type: p.plan.collectionType! }))
+      );
+    } catch (err) {
+      const reason = destinationErrorReason(err);
+      for (const p of batch) failures.set(p, reason);
+      if (err instanceof AnilibertyAuthError) halted = reason;
+      else log.error("collection write failed", { destination: "ANILIBERTY", count: batch.length, error: (err as Error).message });
+    }
+  }
+  for (const p of pending) {
+    if (!p.plan.rating || failures.has(p)) continue;
+    if (halted) {
+      failures.set(p, halted);
+      continue;
+    }
+    try {
+      if ("set" in p.plan.rating) await setRating(token, p.releaseId, p.plan.rating.set);
+      else await deleteRating(token, p.releaseId);
+    } catch (err) {
+      if (err instanceof AnilibertyAuthError) {
+        halted = destinationErrorReason(err);
+        failures.set(p, halted);
+      } else {
+        failures.set(p, `Rating write failed: ${(err as Error).message}`);
+      }
+    }
+  }
+
+  for (const p of pending) {
+    const failure = failures.get(p);
+    if (failure) {
+      log.error("write failed", { destination: "ANILIBERTY", malId: p.entry.malId, title: p.entry.title, error: failure });
+      skip(p.entry, failure);
+    } else if (p.plan.kind === "update") {
+      result.updated++;
+    } else {
+      result.created++;
+    }
+  }
+
+  // Destructive: remove releases the index maps to a MAL id that is not in the source.
+  if (dest.destructive && dest.importAnime && !halted) {
+    const keepMalIds = new Set(entries.map((e) => e.malId));
+    const removeIds = releasesToRemove(current, index, keepMalIds);
+    for (const batch of chunkItems(removeIds, 100)) {
+      try {
+        await removeFromCollections(token, batch);
+      } catch (err) {
+        log.warn("destructive removal failed", { destination: "ANILIBERTY", count: batch.length, error: (err as Error).message });
+        if (err instanceof AnilibertyAuthError) break;
+      }
+    }
+  }
+
+  return result;
+}
+
 export async function runSync(userId: string, trigger: "manual" | "scheduled") {
   const config = await prisma.syncConfig.findUnique({ where: { userId }, include: { destinations: true } });
   if (!config?.sourceService) throw new Error("No source configured");
+  // Identity-only services (Logto) can never be a sync source, even if a stale row says so.
+  if (!isSyncService(config.sourceService)) throw new Error("No sync source configured");
+  const sourceService = config.sourceService;
 
   const connections = await prisma.serviceConnection.findMany({ where: { userId } });
   const connByService = new Map(connections.map((c) => [c.service as ServiceId, c]));
-  const sourceConn = connByService.get(config.sourceService as ServiceId);
+  const sourceConn = connByService.get(sourceService);
   if (!sourceConn) throw new Error("Source account is not connected");
 
-  const run = await prisma.syncRun.create({ data: { userId, trigger } });
-  log.info("run started", { runId: run.id, userId, trigger, source: config.sourceService });
+  // Check and create in one serializable transaction so two concurrent starts cannot both pass the check.
+  // Only this small step is transactional; the sync itself runs outside any transaction.
+  const run = await prisma.$transaction(
+    async (tx) => {
+      const active = await tx.syncRun.findFirst({
+        where: { userId, status: "running", startedAt: { gte: activeRunWindowStart(new Date()) } },
+        select: { id: true },
+      });
+      if (active) throw new SyncAlreadyRunningError();
+      return tx.syncRun.create({ data: { userId, trigger } });
+    },
+    { isolationLevel: "Serializable" }
+  );
+  log.info("run started", { runId: run.id, userId, trigger, source: sourceService });
   try {
-    const sourceEntries = await fetchSourceEntries(config.sourceService as ServiceId, sourceConn);
-    log.info("fetched source list", { runId: run.id, source: config.sourceService, entries: sourceEntries.length });
+    const source = await fetchSourceEntries(sourceService, sourceConn, config.destinations);
+    const sourceEntries = source.entries;
+    log.info("fetched source list", {
+      runId: run.id,
+      source: sourceService,
+      entries: sourceEntries.length,
+      sourceSkipped: source.sourceSkipped.length,
+    });
 
-    for (const dest of config.destinations) {
-      if (!dest.enabled || dest.service === config.sourceService) continue;
+    for (const configured of config.destinations) {
+      if (!configured.enabled || configured.service === config.sourceService) continue;
+      if (!isSyncService(configured.service)) continue;
+      const dest = effectiveDestination(configured, sourceService);
       const destConn = connByService.get(dest.service as ServiceId);
       if (!destConn) {
         log.warn("destination enabled but not connected, skipping", { runId: run.id, destination: dest.service });
@@ -383,23 +670,38 @@ export async function runSync(userId: string, trigger: "manual" | "scheduled") {
       }
 
       const filtered = filterForDestination(sourceEntries, dest);
+      // `configured.destructive` (not the effective flag) so that a disabled pass is still logged.
+      const blocked = configured.destructive
+        ? destructiveBlockReason({ sourceService, sourceCount: filtered.length, sourceIncomplete: source.incomplete === true })
+        : null;
+      if (blocked) log.warn("destructive pass skipped", { runId: run.id, destination: dest.service, reason: blocked });
+      const runDest = blocked ? { ...dest, destructive: false } : dest;
+      // Source-side skips (AniLiberty releases with no usable MAL id) are counted once for each
+      // destination that runs. AniLiberty only has anime, so they are only counted for anime destinations.
+      const sourceSkipped = dest.importAnime ? source.sourceSkipped : [];
       let outcome: DestinationResult;
       try {
-        if (dest.service === "MAL") outcome = await applyToMal(filtered, destConn, dest);
-        else if (dest.service === "ANILIST") outcome = await applyToAnilist(filtered, destConn, dest);
-        else outcome = await applyToShikimori(filtered, destConn, dest);
+        if (dest.service === "MAL") outcome = await applyToMal(filtered, destConn, runDest);
+        else if (dest.service === "ANILIST") outcome = await applyToAnilist(filtered, destConn, runDest);
+        else if (dest.service === "ANILIBERTY") outcome = await applyToAniliberty(filtered, destConn, runDest);
+        else outcome = await applyToShikimori(filtered, destConn, runDest);
+        outcome = withSourceSkipped(outcome, sourceSkipped);
       } catch (err) {
         // One destination failing outright (bad token, provider outage)
         // shouldn't take the whole run down with it — record it as fully
         // skipped and keep going with the remaining destinations.
+        const reason = destinationErrorReason(err);
         log.error("destination failed", { runId: run.id, destination: dest.service, error: (err as Error).message });
-        outcome = {
-          created: 0,
-          updated: 0,
-          unchanged: 0,
-          skipped: filtered.length,
-          skippedEntries: filtered.map((e) => ({ malId: e.malId, title: e.title, reason: (err as Error).message })),
-        };
+        outcome = withSourceSkipped(
+          {
+            created: 0,
+            updated: 0,
+            unchanged: 0,
+            skipped: filtered.length,
+            skippedEntries: filtered.map((e) => ({ malId: e.malId, title: e.title, reason })),
+          },
+          sourceSkipped
+        );
       }
 
       log.info("destination finished", {
@@ -417,8 +719,9 @@ export async function runSync(userId: string, trigger: "manual" | "scheduled") {
           destinationService: dest.service,
           created: outcome.created,
           updated: outcome.updated,
+          unchanged: outcome.unchanged,
           skipped: outcome.skipped,
-          skippedEntries: JSON.stringify(outcome.skippedEntries),
+          skippedEntries: JSON.stringify(capSkippedEntries(outcome.skippedEntries)),
         },
       });
     }

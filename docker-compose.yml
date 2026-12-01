@@ -1,6 +1,9 @@
 services:
   app:
-    build: .
+    build:
+      context: .
+      args:
+        DB_PROVIDER: ${DB_PROVIDER:-sqlite}
     command: ["web"]
     restart: unless-stopped
     ports:
@@ -16,7 +19,10 @@ services:
         required: false
 
   worker:
-    build: .
+    build:
+      context: .
+      args:
+        DB_PROVIDER: ${DB_PROVIDER:-sqlite}
     command: ["worker"]
     restart: unless-stopped
     env_file: .env

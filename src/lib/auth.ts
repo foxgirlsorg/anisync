@@ -3,6 +3,7 @@ import { SignJWT, jwtVerify } from "jose";
 import { cookies } from "next/headers";
 import { SESSION_COOKIE } from "@/lib/constants";
 import { prisma } from "@/lib/db";
+import { isSessionRevoked } from "@/lib/sessionFreshness";
 
 const encoder = new TextEncoder();
 
@@ -49,22 +50,40 @@ export async function clearSessionCookie() {
   store.delete(SESSION_COOKIE);
 }
 
-async function readUserIdFromCookie(): Promise<string | null> {
+type ReadSession = { userId: string; iat: number | undefined };
+
+/** The signed session in the cookie, or null when absent or invalid. Does not check revocation. */
+async function readSessionFromCookie(): Promise<ReadSession | null> {
   const store = await cookies();
   const token = store.get(SESSION_COOKIE)?.value;
   if (!token) return null;
   try {
     const { payload } = await jwtVerify(token, secretKey());
-    return typeof payload.sub === "string" ? payload.sub : null;
+    if (typeof payload.sub !== "string") return null;
+    return { userId: payload.sub, iat: typeof payload.iat === "number" ? payload.iat : undefined };
   } catch {
     return null;
   }
 }
 
 export async function getCurrentUser() {
-  const userId = await readUserIdFromCookie();
-  if (!userId) return null;
-  return prisma.user.findUnique({ where: { id: userId } });
+  const session = await readSessionFromCookie();
+  if (!session) return null;
+  const user = await prisma.user.findUnique({ where: { id: session.userId } });
+  if (!user || isSessionRevoked(session.iat, user.passwordChangedAt)) return null;
+  return user;
+}
+
+/** The signed-in user's saved locale, or null. Does no database work without a valid session. */
+export async function getCurrentUserLocale(): Promise<string | null> {
+  const session = await readSessionFromCookie();
+  if (!session) return null;
+  const user = await prisma.user.findUnique({
+    where: { id: session.userId },
+    select: { locale: true, passwordChangedAt: true },
+  });
+  if (!user || isSessionRevoked(session.iat, user.passwordChangedAt)) return null;
+  return user.locale ?? null;
 }
 
 export async function requireUser() {

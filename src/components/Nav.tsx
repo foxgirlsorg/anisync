@@ -1,27 +1,31 @@
-import Link from "next/link";
-import { getCurrentUser } from "@/lib/auth";
-import NavClient from "@/components/NavClient";
+import NavClient, { type NavLinkItem } from "@/components/NavClient";
+import BottomTabs from "@/components/BottomTabs";
+import Sidebar from "@/components/Sidebar";
+import { userLabel } from "@/lib/displayName";
 
-export default async function Nav() {
-  const user = await getCurrentUser();
+type NavUser = { displayName: string | null; email: string | null; isAdmin: boolean };
 
-  const links = user
+/**
+ * Signed out: the top bar. Signed in: a sidebar from md up, and below md a slim top bar plus bottom tabs.
+ */
+export default function Nav({ user }: { user: NavUser | null }) {
+  const links: NavLinkItem[] = user
     ? [
-        { href: "/dashboard", label: "Dashboard" },
-        { href: "/dashboard/sync", label: "Sync settings" },
-        { href: "/dashboard/history", label: "History" },
-        ...(user.isAdmin ? [{ href: "/admin", label: "Admin" }] : []),
+        { href: "/dashboard", key: "dashboard" },
+        { href: "/dashboard/sync", key: "sync" },
+        { href: "/dashboard/history", key: "history" },
+        ...(user.isAdmin ? [{ href: "/admin", key: "admin" as const }] : []),
       ]
     : [];
+  const name = user ? userLabel(user) || "?" : "";
+
+  if (!user) return <NavClient isLoggedIn={false} displayName="" />;
 
   return (
-    <header className="sticky top-0 z-20 border-b border-border bg-background/95 backdrop-blur">
-      <div className="mx-auto flex h-14 max-w-5xl items-center justify-between px-4">
-        <Link href={user ? "/dashboard" : "/"} className="font-semibold tracking-tight">
-          Ani<span className="text-accent">Sync</span>
-        </Link>
-        <NavClient links={links} loggedIn={Boolean(user)} email={user?.email} />
-      </div>
-    </header>
+    <>
+      <Sidebar links={links.filter((l) => l.key !== "admin")} isAdmin={user.isAdmin} displayName={name} />
+      <NavClient isLoggedIn displayName={name} className="md:hidden" />
+      <BottomTabs links={links} />
+    </>
   );
 }

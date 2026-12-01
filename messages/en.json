@@ -1,0 +1,997 @@
+{
+  "common": {
+    "save": "Save",
+    "cancel": "Cancel",
+    "loading": "Loading…",
+    "error": "Error",
+    "language": "Language"
+  },
+  "nav": {
+    "dashboard": "Dashboard",
+    "sync": "Sync settings",
+    "history": "History",
+    "admin": "Admin",
+    "about": "About",
+    "login": "Log in",
+    "register": "Register",
+    "logout": "Log out",
+    "account": "Account",
+    "tabsLabel": "Main navigation",
+    "tabs": {
+      "dashboard": "Home",
+      "sync": "Sync",
+      "history": "History",
+      "admin": "Admin"
+    },
+    "adminSection": "Admin",
+    "adminLinks": {
+      "overview": "Overview",
+      "users": "Users",
+      "integrations": "Integrations",
+      "settings": "Settings"
+    }
+  },
+  "about": {
+    "title": "About",
+    "intro": "AniSync keeps your anime lists in sync across MyAnimeList, AniList, Shikimori and AniLiberty. Update a title on one service and the change follows to the others.",
+    "keyNote": "Every title is matched by its MyAnimeList ID, which serves as the universal key between services.",
+    "howTitle": "How it works",
+    "steps": {
+      "connect": {
+        "title": "Connect",
+        "body": "Link your MyAnimeList, AniList, Shikimori or AniLiberty account."
+      },
+      "pick": {
+        "title": "Pick a source",
+        "body": "Choose the account whose list is the source of truth."
+      },
+      "sync": {
+        "title": "Sync",
+        "body": "Run a sync by hand, or let it run automatically every 24 hours."
+      }
+    },
+    "servicesTitle": "Supported services",
+    "supported": "Supported",
+    "linksTitle": "Links",
+    "linksProject": "Project",
+    "linksServices": "Services",
+    "links": {
+      "repo": "GitHub repository",
+      "issues": "Report an issue",
+      "license": "MIT license",
+      "website": "foxgirls.org"
+    },
+    "newTab": "opens in a new tab",
+    "versionChip": "v{version}"
+  },
+  "auth": {
+    "login": {
+      "title": "Log in",
+      "subtitle": "Welcome back to AniSync.",
+      "submit": "Log in",
+      "footerPrompt": "No account yet?",
+      "footerLink": "Register",
+      "forgotPassword": "Forgot password?"
+    },
+    "register": {
+      "title": "Create an account",
+      "subtitle": "The first account registered becomes the admin.",
+      "subtitleNeutral": "Sign up to start syncing your anime lists.",
+      "submit": "Register",
+      "footerPrompt": "Already have an account?",
+      "footerLink": "Log in",
+      "providerHint": "Registering with a service makes it your main sync source."
+    },
+    "legal": {
+      "text": "By creating an account you agree to the {terms} and {privacy}.",
+      "terms": "Terms of Service",
+      "privacy": "Privacy Policy"
+    },
+    "email": "Email",
+    "emailPlaceholder": "you@example.com",
+    "password": "Password",
+    "passwordPlaceholder": "Enter your password",
+    "confirmPassword": "Confirm password",
+    "passwordHint": "At least {min} characters",
+    "passwordTooShort": "Use at least {min} characters.",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "passwordsMismatch": "Passwords don't match",
+    "submitting": "Please wait…",
+    "genericError": "Something went wrong",
+    "orContinueWith": "or continue with",
+    "panelTitle": "Keep every list in step.",
+    "panelText": "Link MyAnimeList, AniList, Shikimori and AniLiberty to one AniSync account and keep your progress aligned across them.",
+    "continueWith": "Continue with {service}",
+    "oauthError": {
+      "alreadyLinked": "This service account is already linked to another AniSync user.",
+      "stateInvalid": "This sign-in expired or was started in another session. Please try again.",
+      "denied": "Access was denied by the provider.",
+      "notConfigured": "This service isn't configured yet. Ask an admin to set it up.",
+      "generic": "Sign-in with the service failed. Please try again.",
+      "registrationClosed": "New accounts can't be created with Logto right now. Ask an admin for access.",
+      "emailConflict": "More than one AniSync account uses this email. Log in with your password, or ask an admin to fix it."
+    },
+    "reset": {
+      "success": "Your password was changed. Log in with your new password.",
+      "title": "Set a new password",
+      "subtitle": "Choose a new password for your account.",
+      "newPassword": "New password",
+      "confirmPassword": "Confirm new password",
+      "passwordHint": "At least {min} characters",
+      "showPassword": "Show password",
+      "hidePassword": "Hide password",
+      "passwordsMismatch": "Passwords don't match",
+      "submit": "Save password",
+      "submitting": "Please wait…",
+      "genericError": "Something went wrong. Please try again.",
+      "invalidOrExpired": "This reset link is invalid or has expired. Ask an admin for a new one.",
+      "missingToken": "This reset link is incomplete. Open the full link you were given.",
+      "rateLimited": "Too many attempts. Wait a few minutes and try again."
+    },
+    "rateLimited": "Too many attempts. Wait a few minutes and try again.",
+    "forgot": {
+      "title": "Reset your password",
+      "subtitle": "Enter the email you signed up with. We will send you a link to choose a new password.",
+      "email": "Email",
+      "emailPlaceholder": "you@example.com",
+      "submit": "Send reset link",
+      "submitting": "Please wait…",
+      "sent": "If an account with that email exists, we sent a link to reset its password. The link works for one hour.",
+      "backToLogin": "Back to log in",
+      "unavailableTitle": "Password reset by email isn't available",
+      "unavailableBody": "This AniSync server cannot send email, so resetting a password here is not possible. Contact an administrator to reset your password.",
+      "invalidEmail": "Enter a valid email address.",
+      "rateLimited": "Too many requests. Wait a few minutes and try again.",
+      "genericError": "Something went wrong. Please try again."
+    }
+  },
+  "dashboard": {
+    "welcome": "Welcome, {name}",
+    "anonymous": "Anonymous user",
+    "subtitle": "Connect your accounts, then configure sync in Sync settings.",
+    "notice": {
+      "connected": "{service} connected.",
+      "error": "Couldn't connect {service}: {message}",
+      "dismiss": "Dismiss",
+      "reasons": {
+        "stateInvalid": "This sign-in expired or was started in another session. Please try again.",
+        "denied": "Access was denied by the provider.",
+        "generic": "Something went wrong. Please try again.",
+        "alreadyLinked": "This account is already linked to another AniSync user.",
+        "notConfigured": "This service isn't configured yet. Ask an admin to set it up.",
+        "registrationClosed": "New accounts can't be created with Logto right now.",
+        "emailConflict": "More than one AniSync account uses this email."
+      }
+    },
+    "services": {
+      "title": "Accounts",
+      "source": "Source",
+      "connectedAs": "Connected as {username}",
+      "notConnected": "Not connected",
+      "connect": "Connect",
+      "disconnect": "Disconnect",
+      "disconnectTitle": "Disconnect {service}?",
+      "disconnectBody": "Future syncs won't use this account. You can connect it again at any time.",
+      "cancel": "Cancel",
+      "confirmDisconnect": "Disconnect",
+      "disconnected": "{service} disconnected.",
+      "disconnectFailed": "Couldn't disconnect {service}."
+    },
+    "empty": {
+      "title": "Nothing connected yet",
+      "body": "Connect at least one anime list account. Then choose a source in Sync settings to start syncing."
+    },
+    "sync": {
+      "title": "Manual sync",
+      "autoStatus": "Auto-sync is {status}.",
+      "on": "on",
+      "off": "off",
+      "run": "Run sync now",
+      "running": "Syncing…",
+      "needSource": "Pick a source account in Sync settings first.",
+      "openSettings": "Sync settings",
+      "viewHistory": "View history",
+      "startedTitle": "Sync started",
+      "startedBody": "Results will appear in History.",
+      "failedTitle": "Sync failed",
+      "failedFallback": "Sync failed"
+    },
+    "lastLoginMethod": "This is your only way to sign in. Set a password or connect another account first.",
+    "aniliberty": {
+      "title": "Connect AniLiberty",
+      "intro": "AniLiberty has no third-party sign-in, so you link this app with a one-time code. We never see your password.",
+      "start": "Start",
+      "starting": "Getting a code…",
+      "codeTitle": "Enter the code on AniLiberty",
+      "codeHelp": "Open AniLiberty, sign in, and type this code on its device-link page.",
+      "codeLabel": "One-time code",
+      "copy": "Copy code",
+      "copied": "Copied",
+      "copyFailed": "Couldn’t copy the code. Select it and copy it by hand.",
+      "openSite": "Open aniliberty.top",
+      "newTab": "(opens in a new tab)",
+      "expiresIn": "Code expires in {time}",
+      "waiting": "Waiting for you to enter the code…",
+      "connectedToast": "AniLiberty connected",
+      "getNewCode": "Get a new code",
+      "tryAgain": "Try again",
+      "cancel": "Cancel",
+      "close": "Close",
+      "errors": {
+        "alreadyLinked": "This AniLiberty account is already linked to another AniSync user.",
+        "expired": "This code has expired. Get a new code to try again.",
+        "notEnabled": "Linking AniLiberty is turned off. Ask an admin to enable it.",
+        "generic": "Something went wrong. Check your connection and try again."
+      }
+    }
+  },
+  "sync": {
+    "title": "Sync settings",
+    "subtitle": "Choose the source of truth, then decide what each destination receives.",
+    "unsaved": "Unsaved changes",
+    "allSaved": "All changes saved",
+    "saved": "Settings saved",
+    "saveFailed": "Couldn't save settings",
+    "fallbackError": "Failed to save",
+    "save": "Save changes",
+    "saving": "Saving…",
+    "source": {
+      "title": "Source account",
+      "description": "Your lists are read from this account and copied to the others.",
+      "autoTitle": "Auto-sync",
+      "autoDescription": "Sync automatically every 24 hours.",
+      "needSource": "Pick a source account before saving."
+    },
+    "destination": {
+      "role": "Destination",
+      "enabled": "Sync to this account",
+      "enabledDescription": "Turn off to keep this account out of syncs.",
+      "destructiveTitle": "Destructive import",
+      "destructiveWarning": "This also removes titles here that aren't in the source list. Removed titles can't be restored by the app.",
+      "destructiveToggle": "Remove titles missing from the source",
+      "fieldsTitle": "What to import",
+      "ratingRounding": "Rating rounding",
+      "ratingModes": {
+        "NEAREST": "Nearest",
+        "UP": "Round up",
+        "DOWN": "Round down"
+      },
+      "fields": {
+        "importAnime": "Anime titles",
+        "importManga": "Manga titles",
+        "importStatus": "Status changes",
+        "importProgress": "Episode and chapter progress",
+        "importRatings": "Ratings",
+        "importNotes": "Notes",
+        "importCustomLists": "Custom lists and tags",
+        "importStartDate": "Start date",
+        "importFinishDate": "Finish date",
+        "importRewatches": "Rewatch and reread count",
+        "importPriority": "Priority (MAL only)"
+      }
+    },
+    "aniliberty": {
+      "note": "AniLiberty stores anime status and, if enabled, ratings only. Manga, progress, dates, notes, rewatches, priority and custom lists aren't synced to it."
+    },
+    "fromAniliberty": {
+      "note": "AniLiberty provides anime status only, plus ratings when enabled. Progress, dates and notes aren't synced from it, so those options are hidden here. Manga isn't read from it either.",
+      "noDestructive": "Destructive sync is off while AniLiberty is the source. Its catalog is small, so removing titles that aren't in it would wipe most of this list."
+    },
+    "empty": {
+      "title": "Connect an account first",
+      "body": "Sync needs at least one connected account. Connect one on the dashboard, then come back here.",
+      "cta": "Go to dashboard"
+    }
+  },
+  "history": {
+    "title": "Sync history",
+    "subtitle": "Results of your latest syncs, newest first.",
+    "status": {
+      "success": "Success",
+      "error": "Failed",
+      "running": "Running"
+    },
+    "trigger": {
+      "manual": "Manual",
+      "scheduled": "Scheduled"
+    },
+    "stats": {
+      "created": "Created",
+      "updated": "Updated",
+      "unchanged": "Up to date",
+      "skipped": "Skipped"
+    },
+    "skippedButton": "{count, plural, one {# skipped title} other {# skipped titles}}",
+    "skippedTitle": "Skipped titles: {service}",
+    "skippedDescription": "These titles weren't synced. The reason is shown under each one.",
+    "close": "Close",
+    "errorTitle": "This sync failed",
+    "empty": {
+      "title": "No syncs yet",
+      "body": "Run a sync from the dashboard and its results will appear here.",
+      "cta": "Go to dashboard"
+    }
+  },
+  "admin": {
+    "title": "Admin",
+    "subtitle": "Users, sync activity and integration setup at a glance.",
+    "kpi": {
+      "label": "Key metrics",
+      "users": "Users",
+      "usersHint": "+{week} in 7 days · +{month} in 30 days",
+      "autoSync": "Auto-sync on",
+      "autoSyncHint": "of {total} users",
+      "runs": "Runs, last 24 h",
+      "runsHint": "{total} in total",
+      "success": "Success rate",
+      "successHint": "{count, plural, =0 {No finished runs yet} one {# finished run} other {# finished runs}}"
+    },
+    "charts": {
+      "signups": "Signups",
+      "runs": "Sync runs",
+      "period": "Last 30 days",
+      "signupsLabel": "Signups per day, last 30 days",
+      "runsLabel": "Sync runs per day, last 30 days",
+      "summary": "Total {total}. Peak {peak} on {date}.",
+      "empty": "No activity in the last 30 days."
+    },
+    "services": {
+      "title": "Services",
+      "connections": "{count, plural, one {# connection} other {# connections}}",
+      "sources": "{count, plural, one {# source account} other {# source accounts}}"
+    },
+    "entries": {
+      "title": "Entries written",
+      "subtitle": "Totals across all sync runs.",
+      "created": "Created",
+      "updated": "Updated",
+      "unchanged": "Unchanged",
+      "skipped": "Skipped"
+    },
+    "connections": {
+      "title": "Connections",
+      "subtitle": "Users by number of connected services",
+      "bucket": {
+        "zero": "No services",
+        "one": "One service",
+        "two": "Two services",
+        "many": "Three or more"
+      },
+      "users": "{count, plural, one {# user} other {# users}}",
+      "tokensExpired": "{count, plural, one {# token expired} other {# tokens expired}}",
+      "tokensSoon": "{count, plural, one {# token expires within 7 days} other {# tokens expire within 7 days}}"
+    },
+    "topSkip": {
+      "title": "Top skip reasons",
+      "sample": "Based on the last {count} results with skipped entries",
+      "empty": "No skipped entries recorded.",
+      "count": "{count, plural, one {# entry} other {# entries}}"
+    },
+    "failures": {
+      "title": "Recent failures",
+      "summary": "{count, plural, one {# failed run} other {# failed runs}}",
+      "empty": "No failed runs. Nothing to fix here.",
+      "noMessage": "No error message recorded."
+    },
+    "health": {
+      "title": "Health",
+      "lastRun": "Last run",
+      "lastAutoRun": "Last auto-sync run",
+      "never": "Never",
+      "noData": "No data yet",
+      "avgDuration": "Average duration",
+      "avgDurationValue": "{seconds} s",
+      "dbSize": "Database size",
+      "dbSizeValue": "{megabytes} MB"
+    },
+    "trigger": {
+      "manual": "Manual",
+      "scheduled": "Scheduled"
+    },
+    "language": {
+      "title": "Language",
+      "description": "Default language for visitors and whether to follow the browser language.",
+      "defaultLabel": "Default language",
+      "defaultHelp": "Used when a visitor has not picked a language.",
+      "detectLabel": "Detect language from browser",
+      "detectHelp": "Use the language set in the visitor's browser.",
+      "saved": "Language settings saved",
+      "saveFailed": "Couldn't save language settings",
+      "loadFailed": "Couldn't load language settings"
+    },
+    "integrations": {
+      "title": "Integrations",
+      "description": "API credentials for each service. Users can only connect accounts for services configured here.",
+      "configured": "Configured",
+      "notConfigured": "Not configured",
+      "clientId": "Client ID",
+      "clientSecret": "Client secret",
+      "secretKept": "•••••••• (unchanged)",
+      "secretKeepHelp": "Leave empty to keep the stored secret.",
+      "redirectUri": "Redirect URI",
+      "redirectHint": "Register this exact URL as the redirect URI in the provider app.",
+      "appName": "App name",
+      "appNameHelp": "Sent as User-Agent, required by Shikimori.",
+      "save": "Save",
+      "saving": "Saving…",
+      "saved": "Settings saved",
+      "saveFailed": "Couldn't save settings",
+      "loadFailed": "Couldn't load integration settings.",
+      "secretsNote": "Secrets are never shown again after saving.",
+      "help": {
+        "mal": "Create an app at myanimelist.net/apiconfig and register the redirect URI below.",
+        "anilist": "Create an app at anilist.co/settings/developer and register the redirect URI below.",
+        "shikimori": "Create an app at shikimori.one/oauth/applications and register the redirect URI below."
+      },
+      "aniliberty": {
+        "enabled": "Enabled",
+        "disabled": "Disabled",
+        "note": "Users link their account with a one-time code entered on aniliberty.top; no credentials are stored here. Not available for sign-in.",
+        "enable": "Enable AniLiberty",
+        "apiBase": "API base URL",
+        "apiBaseHelp": "Only needed if you use a mirror. Leave empty for the default.",
+        "apiBaseInvalid": "Enter an https URL."
+      },
+      "logto": {
+        "note": "Users sign in with their Logto account. Logto is for sign-in only: it never syncs lists.",
+        "trustEmail": "Trust email addresses from Logto",
+        "trustEmailHelp": "When on, signing in with Logto links to an existing AniSync account that has the same email. Only enable this if your Logto tenant verifies emails.",
+        "step1": "In Logto, create an application of type \"Traditional web\".",
+        "step2": "Register the redirect URI below as a redirect URI of that application, then paste its endpoint, App ID and secret here.",
+        "redirectUri": "Redirect URI",
+        "redirectHint": "Add this exact URL to the application's redirect URIs in Logto.",
+        "enable": "Enable Logto sign-in",
+        "silentLogin": "Sign in silently when a Logto session exists",
+        "silentLoginHelp": "Visitors who are already signed in to Logto are logged in without seeing a form.",
+        "showButton": "Show the \"Continue with Logto\" button",
+        "allowRegister": "Allow new accounts from Logto",
+        "endpoint": "Logto endpoint",
+        "endpointHelp": "Your Logto tenant URL, for example https://your-tenant.logto.app",
+        "endpointInvalid": "Enter an https URL.",
+        "appId": "App ID",
+        "appSecret": "App secret",
+        "secretKept": "•••••••• (unchanged)",
+        "secretKeepHelp": "Leave empty to keep the stored secret."
+      }
+    },
+    "noEmail": "No email",
+    "users": {
+      "title": "Users",
+      "subtitle": "Read-only list of accounts. Tokens are never shown.",
+      "total": "{count, plural, one {# user} other {# users}}",
+      "search": {
+        "label": "Search users",
+        "placeholder": "Search by email or name"
+      },
+      "columns": {
+        "user": "User",
+        "method": "Sign-up",
+        "services": "Services",
+        "joined": "Joined",
+        "sync": "Sync",
+        "runs": "Runs",
+        "actions": "Actions"
+      },
+      "method": {
+        "password": "Password",
+        "provider": "Provider"
+      },
+      "admin": "Admin",
+      "unnamed": "Unnamed user",
+      "noEmail": "No email",
+      "noServices": "No services",
+      "noSource": "No source set",
+      "autoSyncOn": "Auto-sync on",
+      "autoSyncOff": "Auto-sync off",
+      "runs": "{count, plural, =0 {No runs} one {# run} other {# runs}}",
+      "status": {
+        "success": "Success",
+        "error": "Failed",
+        "running": "Running"
+      },
+      "emptySearch": "No users match “{query}”.",
+      "empty": "No users yet.",
+      "error": "Couldn't load users.",
+      "retry": "Try again",
+      "loading": "Loading users…",
+      "pagination": "User pages",
+      "actions": {
+        "open": "Actions for {name}",
+        "editEmail": "Edit email",
+        "promote": "Make admin",
+        "demote": "Remove admin",
+        "resetPassword": "Create password reset link",
+        "resetNeedsEmail": "Set an email first",
+        "delete": "Delete user",
+        "selfHint": "This is your account"
+      },
+      "emailDialog": {
+        "title": "Edit email",
+        "label": "Email",
+        "placeholder": "you@example.com",
+        "save": "Save email"
+      },
+      "demoteDialog": {
+        "title": "Remove admin rights from {name}?",
+        "body": "They will no longer be able to open this page or manage other users.",
+        "confirm": "Remove admin"
+      },
+      "deleteDialog": {
+        "title": "Delete {name}?",
+        "body": "This permanently deletes the account {email}. Its service connections, sync settings and sync history are deleted too.",
+        "data": "This can't be undone.",
+        "confirm": "Delete user"
+      },
+      "linkDialog": {
+        "title": "Password reset link",
+        "body": "Send this link to {name}. It can be used once and expires in one hour. It is shown only now.",
+        "copy": "Copy link",
+        "copied": "Copied",
+        "expires": "Expires {time}",
+        "close": "Close"
+      },
+      "toasts": {
+        "emailSaved": "Email updated",
+        "promoted": "Admin rights granted",
+        "demoted": "Admin rights removed",
+        "deleted": "User deleted"
+      },
+      "errors": {
+        "generic": "Something went wrong. Please try again.",
+        "notFound": "This user no longer exists.",
+        "emailTaken": "Another account already uses this email.",
+        "emailRequired": "Email can't be empty.",
+        "invalidEmail": "Enter a valid email address.",
+        "invalidInput": "The request was not valid.",
+        "nothingToUpdate": "Nothing to update.",
+        "cannotDeleteSelf": "You can't delete your own account.",
+        "cannotDemoteSelf": "You can't remove your own admin rights.",
+        "lastAdmin": "At least one admin must remain.",
+        "copyFailed": "Couldn't copy the link. Select it and copy it by hand."
+      },
+      "cancel": "Cancel"
+    },
+    "registrations": {
+      "title": "Registrations",
+      "subtitle": "Sign-ups over time, how people sign up, and what they do next.",
+      "today": "Today so far",
+      "last7d": "Last 7 days",
+      "last30d": "Last 30 days",
+      "allTime": "All time",
+      "allTimeHint": "Every account ever created",
+      "change": "{change} vs previous period",
+      "noBaseline": "No sign-ups in the previous period",
+      "weekly": "Sign-ups per week",
+      "weeklySubtitle": "Last 12 weeks (weeks start Monday, UTC)",
+      "weeklyLabel": "Sign-ups per week, last 12 weeks",
+      "weeklyEmpty": "No sign-ups in the last 12 weeks.",
+      "percent": "{value}%",
+      "methods": {
+        "title": "Sign-up method",
+        "password": "Password",
+        "provider": "Provider"
+      },
+      "providerServices": "Provider sign-ups by service",
+      "noProviders": "No provider sign-ups yet.",
+      "unknownService": "No service set",
+      "providerNote": "The service is the user's source account, so it can differ from the provider they signed in with.",
+      "conversion": {
+        "title": "Conversion",
+        "subtitle": "Share of all users",
+        "connected": "Connected at least one service",
+        "synced": "Ran at least one sync",
+        "of": "{count} of {total}"
+      }
+    },
+    "smtp": {
+      "title": "Email (SMTP)",
+      "description": "Outgoing mail for password resets and other notifications.",
+      "configured": "Configured",
+      "notConfigured": "Not configured",
+      "host": "Host",
+      "port": "Port",
+      "secure": "Encryption",
+      "secureNone": "None",
+      "secureStarttls": "STARTTLS",
+      "secureTls": "TLS (SSL)",
+      "user": "Username",
+      "password": "Password",
+      "passwordKept": "•••••••• (unchanged)",
+      "passwordKeepHelp": "Leave empty to keep the stored password.",
+      "from": "From address",
+      "fromHelp": "For example: AniSync <no-reply@example.com>",
+      "save": "Save",
+      "saving": "Saving…",
+      "saved": "Email settings saved",
+      "saveFailed": "Couldn't save email settings",
+      "loadFailed": "Couldn't load email settings.",
+      "secretsNote": "The password is never shown again after saving.",
+      "testTitle": "Send test email",
+      "testHelp": "Sends to the saved settings. Save first if you changed anything.",
+      "testTo": "Recipient",
+      "testToHelp": "Leave empty to send to your own address.",
+      "testButton": "Send test",
+      "testSending": "Sending…",
+      "testSent": "Test email sent to {to}",
+      "testFailed": "Test email failed",
+      "errors": {
+        "notConfigured": "Email is not configured. Save a host, port and From address first.",
+        "sendFailed": "The mail server could not be reached or rejected the message. Check the host, port, encryption and credentials.",
+        "recipientRequired": "Enter a recipient address. Your account has no email set.",
+        "invalidRecipient": "Enter a valid recipient address.",
+        "unknown": "Something went wrong."
+      }
+    },
+    "emailTemplates": {
+      "title": "Email templates",
+      "description": "Change the text of the emails AniSync sends. Empty fields use the built-in text.",
+      "kind": "Email type",
+      "kinds": {
+        "passwordReset": "Password reset"
+      },
+      "language": "Language",
+      "subject": "Subject",
+      "subjectHelp": "One line. Placeholders are filled in when the email is sent.",
+      "body": "Message",
+      "bodyHelp": "Separate paragraphs with a blank line. Values are escaped, and the link becomes clickable.",
+      "placeholders": "Placeholders",
+      "placeholdersHelp": "Click a placeholder to insert it at the cursor in the message.",
+      "placeholderNames": {
+        "name": "Recipient name",
+        "link": "Reset link",
+        "appName": "App name",
+        "expiresIn": "Link lifetime"
+      },
+      "preview": "Preview",
+      "previewHelp": "Filled with sample values. This is not a real email.",
+      "customized": "Customized",
+      "builtIn": "Built-in text",
+      "count": "{count} of {max}",
+      "save": "Save template",
+      "saving": "Saving…",
+      "reset": "Reset to default",
+      "resetting": "Resetting…",
+      "saved": "Template saved",
+      "saveFailed": "Could not save the template",
+      "resetDone": "Template reset to the built-in text",
+      "resetFailed": "Could not reset the template",
+      "loadFailed": "Could not load the email templates",
+      "errors": {
+        "subjectTooLong": "The subject can be at most 200 characters.",
+        "bodyTooLong": "The message can be at most 5000 characters.",
+        "linkRequired": "The message must include the reset link placeholder, or users cannot reset their password.",
+        "invalid": "The template could not be saved. Reload the page and try again.",
+        "unknown": "Something went wrong."
+      }
+    },
+    "settings": {
+      "title": "Settings",
+      "description": "Default language and outgoing email for this instance."
+    }
+  },
+  "export": {
+    "title": "Export your lists",
+    "description": "Download your anime and manga lists from a connected service, as a MyAnimeList XML file or as JSON.",
+    "noServices": "Connect a service to export its lists.",
+    "anime": "Anime",
+    "manga": "Manga",
+    "xml": "XML",
+    "json": "JSON",
+    "buttonLabel": "Export {kind} from {service} as {format}",
+    "xmlHint": "XML can be imported with MyAnimeList's import tool. JSON keeps every AniSync field.",
+    "rateLimited": "Too many exports. Try again in a few minutes.",
+    "notConnected": "This service is no longer connected.",
+    "failed": "Couldn't export the list. Please try again."
+  },
+  "account": {
+    "title": "Account",
+    "subtitle": "Your name, sign-in details and language.",
+    "genericError": "Something went wrong. Please try again.",
+    "profile": {
+      "title": "Profile",
+      "description": "How your name and email appear in AniSync.",
+      "displayName": "Display name",
+      "displayNameHelp": "Up to {max} characters.",
+      "displayNameEmpty": "Enter a display name.",
+      "displayNameTooLong": "Use at most {max} characters.",
+      "email": "Email",
+      "emailPlaceholder": "you@example.com",
+      "emailHelp": "Optional. Needed to sign in with a password.",
+      "emailInvalid": "Enter a valid email address.",
+      "emailTaken": "Another account already uses this email.",
+      "emailCannotClear": "You can change your email, but not remove it.",
+      "save": "Save profile",
+      "saved": "Profile saved",
+      "saveFailed": "Couldn't save your profile"
+    },
+    "language": {
+      "title": "Language",
+      "description": "The language AniSync uses for your account.",
+      "label": "Language",
+      "saved": "Language updated",
+      "saveFailed": "Couldn't change the language"
+    },
+    "password": {
+      "titleSet": "Set a password",
+      "titleChange": "Change password",
+      "descriptionSet": "Also sign in with your email and a password, besides your linked services.",
+      "descriptionChange": "Choose a new password for signing in with your email.",
+      "current": "Current password",
+      "new": "New password",
+      "confirm": "Confirm new password",
+      "hint": "At least {min} characters",
+      "tooShort": "Use at least {min} characters.",
+      "mismatch": "Passwords don't match.",
+      "currentRequired": "Enter your current password.",
+      "currentIncorrect": "Your current password is incorrect.",
+      "emailRequired": "Add an email in the profile section above before setting a password.",
+      "submitSet": "Set password",
+      "submitChange": "Change password",
+      "saved": "Password saved",
+      "saveFailed": "Couldn't save your password",
+      "show": "Show password",
+      "hide": "Hide password"
+    },
+    "delete": {
+      "title": "Delete account",
+      "description": "Permanently delete your account, service connections, sync settings and history.",
+      "button": "Delete account",
+      "dialogTitle": "Delete your account?",
+      "dialogBody": "This can't be undone. Your account, stored service tokens, sync settings and sync history are deleted. Your lists on MyAnimeList, AniList, Shikimori and AniLiberty are not touched.",
+      "password": "Confirm with your password",
+      "cancel": "Cancel",
+      "confirm": "Delete forever",
+      "wrongPassword": "That password is incorrect.",
+      "lastAdmin": "You are the only administrator. Promote another user first.",
+      "failed": "Couldn't delete the account. Please try again.",
+      "done": "Account deleted"
+    }
+  },
+  "runStats": {
+    "latestTitle": "Latest run",
+    "errorTitle": "This run failed",
+    "summaryLabel": "Totals for this run",
+    "counts": {
+      "created": "Created",
+      "updated": "Updated",
+      "unchanged": "Up to date",
+      "skipped": "Skipped"
+    },
+    "destinationsTitle": "By destination",
+    "reasonsTitle": "Why items were not imported",
+    "noSkipped": "Nothing was skipped in this run.",
+    "unrecorded": "Skipped, reason not recorded",
+    "notStored": "{count} more, reasons not stored (only the first 500 are kept)",
+    "noResults": "No results were recorded for this run."
+  },
+  "email": {
+    "passwordReset": {
+      "subject": "Reset your {appName} password",
+      "preheader": "This link works for one hour. Use it to choose a new password.",
+      "greeting": "Hi {name},",
+      "greetingAnonymous": "Hi,",
+      "intro": "We received a request to reset the password for your {appName} account. Press the button below to choose a new one.",
+      "button": "Reset password",
+      "fallback": "If the button does not work, copy this link into your browser:",
+      "expiry": "The link expires in {expiresIn} and can be used only once.",
+      "expiresIn": "1 hour",
+      "ignore": "If you did not request a password reset, you can ignore this email. Your password will not change.",
+      "footer": "You received this email because a password reset was requested for your {appName} account."
+    },
+    "test": {
+      "subject": "{appName} test email",
+      "preheader": "Your SMTP settings are working.",
+      "heading": "SMTP is working",
+      "body": "This test message was sent from the {appName} admin panel. Your email settings are correct.",
+      "footer": "You received this email because a test was sent from the {appName} admin panel."
+    }
+  },
+  "landing": {
+    "meta": {
+      "title": "AniSync: anime list sync for MyAnimeList, AniList, Shikimori and AniLiberty",
+      "description": "Match titles by MyAnimeList ID and sync anime and manga progress, scores, and notes across four tracking services every 24 hours."
+    },
+    "skip": "Skip to content",
+    "nav": {
+      "label": "Main",
+      "menuButton": "Menu",
+      "features": "Features",
+      "rules": "Rules",
+      "hosting": "Hosting",
+      "questions": "Questions",
+      "login": "Log in",
+      "dashboard": "Dashboard",
+      "primary": "Start syncing",
+      "primarySignedIn": "Open dashboard",
+      "switchLocaleLabel": "Switch language to Русский",
+      "switchLocaleText": "Русский",
+      "mega": {
+        "syncGroup": "Syncing",
+        "syncFlow": "Source and destinations",
+        "syncFlowDesc": "One source list drives the rest",
+        "fieldToggles": "Per-site field toggles",
+        "fieldTogglesDesc": "Choose from eleven synced fields",
+        "skipLog": "Skipped title history",
+        "skipLogDesc": "Every skip logged with its reason",
+        "hostGroup": "Self-hosting",
+        "docker": "Docker Compose setup",
+        "dockerDesc": "SQLite by default or MariaDB",
+        "adminUi": "Admin integrations",
+        "adminUiDesc": "OAuth, SMTP, and locale",
+        "faq": "Common questions",
+        "faqDesc": "ID matching, scores, and limits",
+        "cardTitle": "AniLiberty device-code link",
+        "cardSub": "Pair with a one-time code; password stays private.",
+        "cardCode": "One-time device code"
+      }
+    },
+    "hero": {
+      "h1": "Anime list sync for four sites",
+      "lead": "AniSync matches every title by its MyAnimeList ID and copies anime and manga progress to AniList, Shikimori, and AniLiberty.",
+      "primary": "Start syncing",
+      "primarySignedIn": "Open dashboard",
+      "secondary": "See how it works",
+      "artLabel": "AniSync list window showing synced anime titles by MyAnimeList ID and a finished scheduled sync summary",
+      "statusSkipped": "Skipped",
+      "noteTitle": "Scheduled sync #142",
+      "noteLine3Prefix": "AniLiberty",
+      "noteLine3Text": "1 manga skipped by rule"
+    },
+    "app": {
+      "h2": "One source list. Every destination updated.",
+      "lead": "Pick any connected account as the source of truth. AniSync reads its entries, converts scores to each site's scale, and writes only the changes.",
+      "frameLabel": "AniSync sync queue beside a live multi-destination sync pipeline from MyAnimeList to AniList, Shikimori, and AniLiberty",
+      "winOpen": "Queued",
+      "winWork": "Syncing",
+      "winDone": "Synced",
+      "winCrumbLeaf": "Sync queue",
+      "colTitle": "Title",
+      "colStatus": "Status",
+      "colScore": "Score",
+      "pipeRepo": "anisync",
+      "pipeRef": "mal-source",
+      "pipeRun": "#142",
+      "pipeTotal": "0m 18s",
+      "pipeRunning": "Syncing",
+      "pipeDone": "Done",
+      "pipeMsg": "Scheduled 24h sync · 318 entries",
+      "pipeBtn": "Cancel",
+      "pipeBtnDone": "Run again",
+      "stepRead": "Source",
+      "stepReadCmd": "GET /v2/users/@me/animelist",
+      "stepMatch": "MAL ID",
+      "stepMatchCmd": "318 titles · 0 lookup tables",
+      "stepAnilist": "AniList",
+      "stepAnilistCmd": "GraphQL · 4 updated, 1 created",
+      "stepShikimori": "Shikimori",
+      "stepShikimoriCmd": "GraphQL · 2 updated, 0 skipped",
+      "stepAniliberty": "AniLiberty",
+      "stepAnilibertyCmd": "REST · anime status & scores",
+      "queued": "Queued"
+    },
+    "features": {
+      "h2": "Destination rules for every connected list",
+      "card1Title": "Toggle eleven sync fields",
+      "card1Body": "Turn anime, manga, status, episode progress, ratings, notes, custom lists, dates, rewatches, and MAL priority on or off per destination.",
+      "togglesHead": "AniList destination",
+      "togglesCount": "4 of 5 on",
+      "t1Label": "Episode and chapter progress",
+      "t1Sub": "Anime episodes and manga chapters",
+      "t2Label": "Ratings (0–10 scale)",
+      "t2Sub": "Round nearest, up, or down",
+      "t3Label": "Destructive import",
+      "t3Sub": "Remove titles missing from source",
+      "t4Label": "Custom lists and tags",
+      "t4Sub": "Keep per-service lists in step",
+      "t5Label": "Start and finish dates",
+      "t5Sub": "Copy watch dates and rewatches",
+      "card2Title": "Review every skipped title",
+      "card2Body": "Each run logs created, updated, unchanged, and skipped counts, plus the exact reason a title was skipped on a destination.",
+      "n1Title": "Sync #142 finished",
+      "n1Time": "now",
+      "n1Body": "6 updated, 1 created, 1 skipped across 3 sites",
+      "n1Btn": "History",
+      "n2Title": "1 title skipped on AniLiberty",
+      "n2Time": "2m",
+      "n2Body": "Vagabond (MAL #656): manga not supported",
+      "n3Title": "24h worker check passed",
+      "n3Time": "1h",
+      "n3Body": "All connected tokens valid, next run in 23h",
+      "card3Title": "Match titles by MyAnimeList ID",
+      "card3Body": "AniList and Shikimori expose the MyAnimeList ID on every list entry, so updates route to each destination with zero mapping tables.",
+      "diagramAlt": "One source account on MyAnimeList flows through AniSync by MAL ID into AniList, Shikimori, and AniLiberty in parallel.",
+      "diagramInput": "Source list",
+      "diagramInputSub": "MyAnimeList",
+      "diagramCore": "MAL ID key",
+      "diagramLane1Sub": "GraphQL · full list",
+      "diagramLane2Sub": "GraphQL · full list",
+      "diagramLane3Sub": "REST · anime status",
+      "card4Title": "Connect accounts over OAuth",
+      "card4Body": "Sign in with MyAnimeList, AniList, or Shikimori, and link AniLiberty with a one-time device code.",
+      "appsHead": "Connected services",
+      "appsCount": "3 connected",
+      "appConnected": "Connected",
+      "appConnect": "Connect",
+      "appMalSub": "OAuth2 PKCE · REST v2 source",
+      "appAnilistSub": "OAuth · GraphQL destination",
+      "appShikiSub": "OAuth · GraphQL destination",
+      "appLibertySub": "One-time code · status & scores"
+    },
+    "architecture": {
+      "h2": "Self-host AniSync with Docker",
+      "lead": "Register the first account to open the Admin panel, then add OAuth keys, SMTP mail, and default language in the browser.",
+      "row1Name": "Database",
+      "row1Val": "SQLite or MariaDB",
+      "row2Name": "Scheduler",
+      "row2Val": "Standalone 24 h cron worker",
+      "row3Name": "Auth & mail",
+      "row3Val": "Email, OAuth, SMTP reset",
+      "row4Name": "Interface",
+      "row4Val": "English and Russian",
+      "link": "Read setup guide on GitHub",
+      "stat1Val": "4",
+      "stat1Label": "tracking services synced from one source",
+      "stat2Val": "24 h",
+      "stat2Label": "automatic sync cycle in the worker",
+      "stat3Val": "11",
+      "stat3Label": "per-destination field toggles",
+      "stat4Val": "0",
+      "stat4Label": "external ID-mapping tables required",
+      "stackLabel": "Self-hosting stack"
+    },
+    "faq": {
+      "h2": "Common questions",
+      "lead": "How matching, destructive sync guards, AniLiberty limits, and admin setup work in practice.",
+      "link": "Open an issue on GitHub",
+      "cardTitle": "Supported services and auth",
+      "authMal": "OAuth2 PKCE",
+      "authAnilist": "OAuth2 GraphQL",
+      "authShiki": "OAuth2 GraphQL",
+      "authLiberty": "Device OTP code",
+      "q1": "How does AniSync match titles across sites?",
+      "a1": "AniList and Shikimori expose each entry's MyAnimeList ID directly, and AniLiberty resolves via its index. No separate mapping table is needed.",
+      "q2": "Will AniSync delete titles from destination lists?",
+      "a2": "Only if you enable destructive import for that destination. Destructive sync is always off when AniLiberty is the source.",
+      "q3": "What does AniLiberty sync?",
+      "a3": "AniLiberty syncs anime watch status and ratings. Manga, episode progress, dates, notes, rewatches, priority, and custom lists are skipped.",
+      "q4": "How are ratings converted between sites?",
+      "a4": "Scores convert to a universal 0–10 scale. Each destination lets you pick nearest, round up, or round down.",
+      "q5": "How do I configure OAuth apps when self-hosting?",
+      "a5": "Start Docker Compose and register the first account, which becomes admin. Add OAuth keys, SMTP, and default language under Admin."
+    },
+    "footer": {
+      "closeH2": "Keep every anime list in step",
+      "closeLead": "Free to use and MIT licensed. Sign up here or deploy your own instance with Docker.",
+      "lede": "MyAnimeList, AniList, Shikimori, and AniLiberty in sync.",
+      "colProduct": "Product",
+      "colServices": "Services",
+      "colAccount": "Account",
+      "colProject": "Project",
+      "linkOverview": "Sync overview",
+      "linkRules": "Destination rules",
+      "linkHosting": "Self-hosting",
+      "linkFaq": "Questions",
+      "linkSignin": "Create account",
+      "linkLogin": "Log in",
+      "linkAbout": "About AniSync",
+      "terms": "Terms of Service",
+      "privacy": "Privacy Policy",
+      "linkGithub": "GitHub repository",
+      "linkIssues": "Report an issue",
+      "linkLicense": "MIT license",
+      "legal": "© {year} AniSync · MIT License",
+      "madeBy": "Made by",
+      "credits": "Product names and logos are trademarks of their owners"
+    }
+  },
+  "footer": {
+    "label": "Footer",
+    "about": "About",
+    "terms": "Terms of Service",
+    "privacy": "Privacy Policy"
+  },
+  "legal": {
+    "operatorFallback": "the administrator of this AniSync instance"
+  }
+}

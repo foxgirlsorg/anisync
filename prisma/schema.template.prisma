@@ -19,14 +19,34 @@ datasource db {
 
 model User {
   id           String   @id @default(cuid())
-  email        String   @unique
-  passwordHash String
+  email        String?  @unique
+  passwordHash String?
+  displayName  String?
+  locale       String?
   isAdmin      Boolean  @default(false)
   createdAt    DateTime @default(now())
+  // Set whenever the password changes. Sessions issued before this instant are rejected (see src/lib/sessionFreshness.ts).
+  passwordChangedAt DateTime?
 
-  connections ServiceConnection[]
-  syncConfig  SyncConfig?
-  syncRuns    SyncRun[]
+  connections          ServiceConnection[]
+  syncConfig           SyncConfig?
+  syncRuns             SyncRun[]
+  passwordResetTokens  PasswordResetToken[]
+
+  @@index([createdAt])
+}
+
+// Single-use password reset links. Only the SHA-256 hash of the token is stored.
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
 }
 
 model ServiceConnection {
@@ -44,6 +64,10 @@ model ServiceConnection {
   updatedAt        DateTime  @updatedAt
 
   @@unique([userId, service])
+  // One local account per external provider identity. externalUserId is
+  // nullable, and NULLs never collide in a unique index, so connections
+  // without an external id are unaffected.
+  @@unique([service, externalUserId])
 }
 
 model SyncConfig {
@@ -92,6 +116,10 @@ model SyncRun {
   errorMessage String?   /*LONGTEXT*/
 
   results SyncRunResult[]
+
+  @@index([userId, startedAt])
+  @@index([startedAt])
+  @@index([status, startedAt])
 }
 
 model SyncRunResult {

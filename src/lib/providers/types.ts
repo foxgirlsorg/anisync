@@ -20,6 +20,9 @@ export type NormalizedEntry = {
   finishDate: string | null; // YYYY-MM-DD
   notes: string | null;
   customLists: string[];
+  /** Only set by AniLiberty sources, where ratings are opt-in. `false` = the score was not read,
+   * so the engine must neither write nor diff it for this entry. Undefined means the score is known. */
+  scoreKnown?: boolean;
 };
 
 export type OAuthCredentials = {
@@ -37,4 +40,8 @@ export type ExternalProfile = {
 
 export type ApplyResult = "created" | "updated" | "skipped";
 
-export type SkippedEntry = { malId: number; title: string; reason: string };
+/**
+ * A title that was not synced. `malId` is absent for source-side skips (e.g. an AniLiberty
+ * release with no MAL/Shikimori id), where only `externalRef` (e.g. "aniliberty:123") is known.
+ */
+export type SkippedEntry = { malId?: number; title?: string; reason: string; externalRef?: string };

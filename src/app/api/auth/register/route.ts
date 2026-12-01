@@ -3,10 +3,11 @@ import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { hashPassword, setSessionCookie } from "@/lib/auth";
 import { handleApiError } from "@/lib/apiError";
+import { passwordSchema } from "@/lib/accountValidation";
 
 const schema = z.object({
   email: z.string().email(),
-  password: z.string().min(8, "Password must be at least 8 characters"),
+  password: passwordSchema,
 });
 
 export async function POST(req: NextRequest) {
@@ -17,15 +18,19 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "An account with that email already exists" }, { status: 409 });
     }
 
-    const isFirstUser = (await prisma.user.count()) === 0;
-    const user = await prisma.user.create({
-      data: {
-        email: body.email,
-        passwordHash: await hashPassword(body.password),
-        isAdmin: isFirstUser,
+    const passwordHash = await hashPassword(body.password);
+    // Count and create in one serializable transaction so two concurrent first registrations can't both become admin.
+    const user = await prisma.$transaction(
+      async (tx) => {
+        const isFirstUser = (await tx.user.count()) === 0;
+        const created = await tx.user.create({
+          data: { email: body.email, passwordHash, isAdmin: isFirstUser },
+        });
+        await tx.syncConfig.create({ data: { userId: created.id } });
+        return created;
       },
-    });
-    await prisma.syncConfig.create({ data: { userId: user.id } });
+      { isolationLevel: "Serializable" }
+    );
 
     await setSessionCookie(user.id);
     return NextResponse.json({ id: user.id, email: user.email, isAdmin: user.isAdmin });

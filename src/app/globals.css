@@ -1,29 +1,9 @@
 @import "tailwindcss";
-
-:root {
-  --background: #161616;
-  --surface: #1e1e1e;
-  --surface-2: #262626;
-  --border: #333333;
-  --foreground: #ededed;
-  --muted: #999999;
-  --accent: #de6161;
-  --accent-foreground: #161616;
-  --success: #4caf6a;
-  --danger: #e05252;
-}
+@plugin "../hero.ts";
+@source "../../node_modules/@heroui/theme/dist/**/*.{js,ts,jsx,tsx}";
+@custom-variant dark (&:is(.dark *));
 
 @theme inline {
-  --color-background: var(--background);
-  --color-surface: var(--surface);
-  --color-surface-2: var(--surface-2);
-  --color-border: var(--border);
-  --color-foreground: var(--foreground);
-  --color-muted: var(--muted);
-  --color-accent: var(--accent);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-success: var(--success);
-  --color-danger: var(--danger);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
@@ -34,24 +14,20 @@
 
 html,
 body {
-  background: var(--background);
-  color: var(--foreground);
   font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
 }
 
-input,
-select,
-textarea {
-  background: var(--surface-2);
-  color: var(--foreground);
-  border: 1px solid var(--border);
-}
-
 ::selection {
-  background: var(--accent);
-  color: var(--accent-foreground);
+  background: #de6161;
+  color: #161616;
 }
 
 a {
   color: inherit;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: #72727a !important;
+  opacity: 1 !important;
 }
