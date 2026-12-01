@@ -981,7 +981,8 @@
       "linkGithub": "Репозиторий GitHub",
       "linkIssues": "Сообщить о проблеме",
       "linkLicense": "Лицензия MIT",
-      "legal": "© 2026 foxgirlsorg · Лицензия MIT",
+      "legal": "© {year} AniSync · Лицензия MIT",
+      "madeBy": "Сделано",
       "credits": "Названия и логотипы продуктов являются товарными знаками их владельцев"
     }
   },

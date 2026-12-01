@@ -981,7 +981,8 @@
       "linkGithub": "GitHub repository",
       "linkIssues": "Report an issue",
       "linkLicense": "MIT license",
-      "legal": "© 2026 foxgirlsorg · MIT License",
+      "legal": "© {year} AniSync · MIT License",
+      "madeBy": "Made by",
       "credits": "Product names and logos are trademarks of their owners"
     }
   },

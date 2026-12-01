@@ -230,7 +230,7 @@ export default async function LandingPage() {
               </div>
 
               <div
-                className="hero__art span-6 start-7"
+                className="hero__art span-6 start-7" data-ui-pause-host=""
                 role="img"
                 aria-label={t("hero.artLabel")}
                 data-fx="gradient-mesh"
@@ -1097,8 +1097,14 @@ export default async function LandingPage() {
             </div>
 
             <div className="footer__legal">
-              <span>{t("footer.legal")}</span>
-              <div className="socials" />
+              <span>{t("footer.legal", { year: new Date().getFullYear() })}</span>
+              <span className="footer__credit">
+                {t("footer.madeBy")}{" "}
+                <a href="https://foxgirls.org" target="_blank" rel="noopener noreferrer">
+                  <img className="footer__credit-logo" src="/foxgirls.svg" alt="" aria-hidden="true" />
+                  foxgirls.org
+                </a>
+              </span>
               <span className="credits">{t("footer.credits")}</span>
             </div>
           </div>

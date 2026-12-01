@@ -84,6 +84,8 @@ const paletteAndPageCss = `
     var(--ground-bg);
 }
 .hero__art { container-type: inline-size; }
+/* The kit's entrance eases the hero art from scale .98 to 1; the art is never scaled, so it keeps its size from the first frame. */
+html body .hero__art { scale: none !important; }
 /* Whatever the width, the window's contents shrink or truncate instead of spilling out of their cards. */
 .d-win, .d-page, .d-svcs, .d-svc, .d-svc__head { min-width: 0; }
 .d-svc { overflow: hidden; }
@@ -439,6 +441,16 @@ html body main > section.section:not(.hero, .section--hero), html body footer.cl
   height: auto; min-height: 0; display: block;
   padding-block: clamp(72px, 9vw, 128px);
 }
+/* The footer ends right under its legal row: the section's desktop bottom pad left an empty band below it. */
+html body footer.closing { padding-bottom: clamp(24px, 3vw, 40px); }
+/* Legal row: copyright and the foxgirls.org credit at the start, the trademark line after them on wide screens
+   (it wraps to its own line below 640px). */
+html body .footer__legal { justify-content: flex-start; align-items: center; }
+html body .footer__legal .credits { flex-basis: auto; }
+@media (min-width: 640px) { html body .footer__legal .credits { margin-left: auto; } }
+.footer__credit { display: inline-flex; align-items: center; gap: 6px; }
+.footer__credit a { display: inline-flex; align-items: center; gap: 6px; color: inherit; text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 3px; }
+.footer__credit-logo { height: 1rem; width: auto; }
 html body main > section.section:not(.hero, .section--hero) > .wrap, html body footer.closing > .wrap { height: auto; flex: none; }
 html body main > section.section.g2 > .wrap { display: block; }
 html body main > section.section.g2 > .wrap > .group + .grid,
@@ -458,7 +470,7 @@ html body .closing .section-head--split { align-items: center; }
    amount), so nothing is positioned over or cut by anything else at any width. */
 html body .hero__art {
   display: flex; flex-direction: column; align-items: stretch; gap: 0;
-  height: auto; min-height: 0; flex: none; padding: 24px; margin-top: 0;
+  height: auto; min-height: 0; flex: none; padding: 24px 24px 68px; margin-top: 0;
 }
 html body .hero__art > .ly-piece { position: relative; left: auto; top: auto; right: auto; bottom: auto; }
 html body .hero__art > .ly-piece--main { width: 100%; max-width: none; z-index: 1; }
