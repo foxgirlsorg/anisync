@@ -192,3 +192,19 @@ test("two stores sharing one map see the same runs (survives a module reload)", 
   first.startProgress("u1", "run-10", "MAL", ["MAL"]);
   assert.equal(second.snapshotProgress("u1")?.runId, "run-10");
 });
+
+test("a destination skipped because nothing changed reports noChanges, and a normal one does not", () => {
+  const { store } = makeStore();
+  store.startProgress("u1", "run-3", "MAL", ["ANILIST", "SHIKIMORI"]);
+  store.beginDestination("u1", "ANILIST", 4);
+  store.attachLiveCounts("u1", "ANILIST", { created: 0, updated: 0, unchanged: 4, skipped: 0 });
+  store.finishDestination("u1", "ANILIST", "done", true);
+  store.beginDestination("u1", "SHIKIMORI", 4);
+  store.finishDestination("u1", "SHIKIMORI", "done");
+
+  const snap = store.snapshotProgress("u1");
+  assert.equal(snap?.destinations[0].noChanges, true);
+  assert.equal(snap?.destinations[0].state, "done");
+  assert.equal(snap?.destinations[0].processed, 4);
+  assert.equal(snap?.destinations[1].noChanges, false);
+});

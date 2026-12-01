@@ -218,6 +218,7 @@
         "skipped": "{count} пропущено"
       },
       "processed": "{processed} из {total, plural, one {# тайтла} few {# тайтла} many {# тайтлов} other {# тайтла}}",
+      "noChanges": "Без изменений, пропущено",
       "failed": "Остановлено из-за ошибки",
       "viewHistory": "Открыть историю"
     },

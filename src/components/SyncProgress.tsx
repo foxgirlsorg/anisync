@@ -223,6 +223,7 @@ export default function SyncProgress({ onStatusChange }: Props) {
                 t("counts.skipped", { count: d.skipped }),
               ].join(" · ");
               const processed = t("processed", { processed: d.processed, total: d.total });
+              const detail = d.state === "pending" ? t("waiting") : d.noChanges ? t("noChanges") : `${counts} · ${processed}`;
               const startedAt = d.startedAt;
               return (
                 <StepRow
@@ -231,7 +232,7 @@ export default function SyncProgress({ onStatusChange }: Props) {
                   name={SERVICE_LABELS[d.service]}
                   state={d.state}
                   time={startedAt !== null ? formatElapsed((d.finishedAt ?? now) - startedAt) : ""}
-                  detail={d.state === "pending" ? t("waiting") : `${counts} · ${processed}`}
+                  detail={detail}
                   failedText={d.state === "failed" ? t("failed") : undefined}
                   percent={percentOf(d)}
                   indeterminate={d.state === "running" && d.total <= 0}

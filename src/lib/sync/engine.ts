@@ -49,6 +49,7 @@ import {
   setSourceState,
   startProgress,
 } from "@/lib/sync/progress";
+import { computeSyncFingerprint, SYNC_LOGIC_VERSION } from "@/lib/sync/fingerprint";
 import type { SyncDestinationConfig, ServiceConnection } from "@/generated/prisma";
 
 const log = createLogger("sync");
@@ -86,6 +87,8 @@ type DestinationResult = {
   unchanged: number;
   skipped: number;
   skippedEntries: SkippedEntry[];
+  /** Reads or writes that failed this run. Deterministic skips (not on the destination) are not counted. */
+  writeFailures: number;
 };
 
 /** Receives each destination's result object right after it is created; the apply loop keeps mutating it. */
@@ -237,7 +240,7 @@ async function applyToMal(
   const [existingAnime, existingManga] = await Promise.all([mal.fetchAnimeList(token), mal.fetchMangaList(token)]);
   const existingByKey = new Map([...existingAnime, ...existingManga].map((e) => [`${e.mediaKind}:${e.malId}`, e]));
 
-  const result: DestinationResult = { created: 0, updated: 0, unchanged: 0, skipped: 0, skippedEntries: [] };
+  const result: DestinationResult = { created: 0, updated: 0, unchanged: 0, skipped: 0, skippedEntries: [], writeFailures: 0 };
   onResult?.(result);
   const writeFields = {
     status: dest.importStatus,
@@ -276,6 +279,7 @@ async function applyToMal(
       else result.created++;
     } catch (err) {
       log.error("write failed", { destination: "MAL", malId: entry.malId, title: entry.title, error: (err as Error).message });
+      result.writeFailures++;
       result.skipped++;
       result.skippedEntries.push({ malId: entry.malId, title: entry.title, reason: (err as Error).message });
     }
@@ -291,6 +295,7 @@ async function applyToMal(
       try {
         await mal.deleteEntry(token, existing.mediaKind, existing.malId);
       } catch {
+        result.writeFailures++;
         // best-effort; leaving a stale entry is safer than crashing the whole run
       }
     }
@@ -334,7 +339,7 @@ async function applyToAnilist(
     dest.importManga ? anilist.resolveMediaIds(token, mangaEntries.map((e) => e.malId), "MANGA") : Promise.resolve(new Map<number, number>()),
   ]);
 
-  const result: DestinationResult = { created: 0, updated: 0, unchanged: 0, skipped: 0, skippedEntries: [] };
+  const result: DestinationResult = { created: 0, updated: 0, unchanged: 0, skipped: 0, skippedEntries: [], writeFailures: 0 };
   onResult?.(result);
   const writeFields = {
     status: dest.importStatus,
@@ -384,6 +389,7 @@ async function applyToAnilist(
       else result.created++;
     } catch (err) {
       log.error("write failed", { destination: "ANILIST", malId: entry.malId, title: entry.title, error: (err as Error).message });
+      result.writeFailures++;
       result.skipped++;
       result.skippedEntries.push({ malId: entry.malId, title: entry.title, reason: (err as Error).message });
     }
@@ -397,6 +403,7 @@ async function applyToAnilist(
         try {
           await anilist.deleteEntryByMediaId(token, entryId);
         } catch {
+          result.writeFailures++;
           // best-effort
         }
       }
@@ -406,6 +413,7 @@ async function applyToAnilist(
         try {
           await anilist.deleteEntryByMediaId(token, entryId);
         } catch {
+          result.writeFailures++;
           // best-effort
         }
       }
@@ -442,7 +450,7 @@ async function applyToShikimori(
   };
   const rateIdByKind = { ANIME: animeResult.rateIds, MANGA: mangaResult.rateIds };
 
-  const result: DestinationResult = { created: 0, updated: 0, unchanged: 0, skipped: 0, skippedEntries: [] };
+  const result: DestinationResult = { created: 0, updated: 0, unchanged: 0, skipped: 0, skippedEntries: [], writeFailures: 0 };
   onResult?.(result);
   const writeFields = {
     status: dest.importStatus,
@@ -486,6 +494,7 @@ async function applyToShikimori(
       }
     } catch (err) {
       log.error("write failed", { destination: "SHIKIMORI", malId: entry.malId, title: entry.title, error: (err as Error).message });
+      result.writeFailures++;
       result.skipped++;
       result.skippedEntries.push({ malId: entry.malId, title: entry.title, reason: (err as Error).message });
     }
@@ -501,6 +510,7 @@ async function applyToShikimori(
         try {
           await shikimori.deleteEntry(token, creds.appName, rateId);
         } catch {
+          result.writeFailures++;
           // best-effort
         }
       }
@@ -530,7 +540,7 @@ async function applyToAniliberty(
   const current: CollectionEntry[] = (await getCollectionRead(token)).entries;
   const currentByRelease = new Map(current.map((c) => [c.releaseId, c.type]));
 
-  const result: DestinationResult = { created: 0, updated: 0, unchanged: 0, skipped: 0, skippedEntries: [] };
+  const result: DestinationResult = { created: 0, updated: 0, unchanged: 0, skipped: 0, skippedEntries: [], writeFailures: 0 };
   onResult?.(result);
   const skip = (entry: NormalizedEntry, reason: string) => {
     result.skipped++;
@@ -586,6 +596,7 @@ async function applyToAniliberty(
           currentScore = await getRating(token, target.releaseId);
         } catch (err) {
           if (err instanceof AnilibertyAuthError) throw err; // nothing has been written yet
+          result.writeFailures++;
           skip(entry, `Could not read the current AniLiberty rating: ${(err as Error).message}`);
           continue;
         }
@@ -602,6 +613,7 @@ async function applyToAniliberty(
         } catch (err) {
           if (err instanceof AnilibertyAuthError) throw err; // nothing has been written yet
           watchedIds = null;
+          result.writeFailures++;
           log.warn("watched episodes read failed, progress left untouched", { destination: "ANILIBERTY", error: (err as Error).message });
         }
       }
@@ -619,6 +631,7 @@ async function applyToAniliberty(
             progressIds = episodesToMark(episodes, watchedIds, entry.progress);
           } catch (err) {
             if (err instanceof AnilibertyAuthError) throw err; // nothing has been written yet
+            result.writeFailures++;
             skip(entry, `Could not read the AniLiberty episode list: ${(err as Error).message}`);
             continue;
           }
@@ -720,6 +733,7 @@ async function applyToAniliberty(
     const failure = failures.get(p);
     if (failure) {
       log.error("write failed", { destination: "ANILIBERTY", malId: p.entry.malId, title: p.entry.title, error: failure });
+      result.writeFailures++;
       skip(p.entry, failure);
     } else if (p.plan.kind === "update") {
       result.updated++;
@@ -737,6 +751,7 @@ async function applyToAniliberty(
         await removeFromCollections(token, batch);
       } catch (err) {
         log.warn("destructive removal failed", { destination: "ANILIBERTY", count: batch.length, error: (err as Error).message });
+        result.writeFailures++;
         if (err instanceof AnilibertyAuthError) break;
       }
     }
@@ -840,6 +855,18 @@ export async function runSync(userId: string, trigger: "manual" | "scheduled"): 
   return runId;
 }
 
+/** Stores the fingerprint and time of a successful destination sync. A failure here only means the next run syncs again. */
+async function storeSyncFingerprint(runId: string, destinationId: string, service: string, fingerprint: string): Promise<void> {
+  try {
+    await prisma.syncDestinationConfig.update({
+      where: { id: destinationId },
+      data: { lastSyncFingerprint: fingerprint, lastSyncedAt: new Date() },
+    });
+  } catch (err) {
+    log.warn("could not store sync fingerprint", { runId, destination: service, error: (err as Error).message });
+  }
+}
+
 async function executeRun(ctx: RunContext): Promise<void> {
   const { runId, userId, sourceService, sourceConn, destinations, connByService } = ctx;
   try {
@@ -863,46 +890,66 @@ async function executeRun(ctx: RunContext): Promise<void> {
 
       const filtered = filterForDestination(sourceEntries, dest);
       track("destination begin", () => beginDestination(userId, destService, filtered.length));
-      // `configured.destructive` (not the effective flag) so that a disabled pass is still logged.
-      const blocked = configured.destructive
-        ? destructiveBlockReason({ sourceService, sourceCount: filtered.length, sourceIncomplete: source.incomplete === true })
-        : null;
-      if (blocked) log.warn("destructive pass skipped", { runId, destination: dest.service, reason: blocked });
-      const runDest = blocked ? { ...dest, destructive: false } : dest;
       // Source-side skips (AniLiberty releases with no usable MAL id) are counted once for each
       // destination that runs. AniLiberty only has anime, so they are only counted for anime destinations.
       const sourceSkipped = dest.importAnime ? source.sourceSkipped : [];
-      const onResult: ResultObserver = (live) => track("live counts", () => attachLiveCounts(userId, destService, live));
+      const fingerprint = computeSyncFingerprint({
+        sourceService,
+        entries: filtered,
+        dest,
+        logicVersion: SYNC_LOGIC_VERSION,
+        sourceSkipped: sourceSkipped.length,
+        sourceIncomplete: source.incomplete === true,
+      });
+
       let outcome: DestinationResult;
       let failed = false;
-      try {
-        if (dest.service === "MAL") outcome = await applyToMal(filtered, destConn, runDest, onResult);
-        else if (dest.service === "ANILIST") outcome = await applyToAnilist(filtered, destConn, runDest, onResult);
-        else if (dest.service === "ANILIBERTY") outcome = await applyToAniliberty(filtered, destConn, runDest, onResult);
-        else outcome = await applyToShikimori(filtered, destConn, runDest, onResult);
-        outcome = withSourceSkipped(outcome, sourceSkipped);
-      } catch (err) {
-        // One destination failing outright (bad token, provider outage)
-        // shouldn't take the whole run down with it — record it as fully
-        // skipped and keep going with the remaining destinations.
-        failed = true;
-        const reason = destinationErrorReason(err);
-        log.error("destination failed", { runId, destination: dest.service, error: (err as Error).message });
+      // True when the stored fingerprint matches: the destination is not contacted at all.
+      const noChanges = configured.lastSyncFingerprint === fingerprint;
+      if (noChanges) {
+        log.info("destination unchanged, skipping", { runId, destination: dest.service, entries: filtered.length });
         outcome = withSourceSkipped(
-          {
-            created: 0,
-            updated: 0,
-            unchanged: 0,
-            skipped: filtered.length,
-            skippedEntries: filtered.map((e) => ({ malId: e.malId, title: e.title, reason })),
-          },
+          { created: 0, updated: 0, unchanged: filtered.length, skipped: 0, skippedEntries: [], writeFailures: 0 },
           sourceSkipped
         );
+      } else {
+        // `configured.destructive` (not the effective flag) so that a disabled pass is still logged.
+        const blocked = configured.destructive
+          ? destructiveBlockReason({ sourceService, sourceCount: filtered.length, sourceIncomplete: source.incomplete === true })
+          : null;
+        if (blocked) log.warn("destructive pass skipped", { runId, destination: dest.service, reason: blocked });
+        const runDest = blocked ? { ...dest, destructive: false } : dest;
+        const onResult: ResultObserver = (live) => track("live counts", () => attachLiveCounts(userId, destService, live));
+        try {
+          if (dest.service === "MAL") outcome = await applyToMal(filtered, destConn, runDest, onResult);
+          else if (dest.service === "ANILIST") outcome = await applyToAnilist(filtered, destConn, runDest, onResult);
+          else if (dest.service === "ANILIBERTY") outcome = await applyToAniliberty(filtered, destConn, runDest, onResult);
+          else outcome = await applyToShikimori(filtered, destConn, runDest, onResult);
+          outcome = withSourceSkipped(outcome, sourceSkipped);
+        } catch (err) {
+          // One destination failing outright (bad token, provider outage)
+          // shouldn't take the whole run down with it — record it as fully
+          // skipped and keep going with the remaining destinations.
+          failed = true;
+          const reason = destinationErrorReason(err);
+          log.error("destination failed", { runId, destination: dest.service, error: (err as Error).message });
+          outcome = withSourceSkipped(
+            {
+              created: 0,
+              updated: 0,
+              unchanged: 0,
+              skipped: filtered.length,
+              skippedEntries: filtered.map((e) => ({ malId: e.malId, title: e.title, reason })),
+              writeFailures: 0,
+            },
+            sourceSkipped
+          );
+        }
       }
       if (failed) anyDestinationFailed = true;
       // The final outcome can differ from the live object (source skips, failure fallback), so attach it again.
       track("destination final counts", () => attachLiveCounts(userId, destService, outcome));
-      track("destination end", () => finishDestination(userId, destService, failed ? "failed" : "done"));
+      track("destination end", () => finishDestination(userId, destService, failed ? "failed" : "done", noChanges));
 
       log.info("destination finished", {
         runId,
@@ -924,6 +971,12 @@ async function executeRun(ctx: RunContext): Promise<void> {
           skippedEntries: JSON.stringify(capSkippedEntries(outcome.skippedEntries)),
         },
       });
+
+      // Stored only after a sync that threw nothing and failed no read or write, so anything that failed
+      // is retried by the next run. A skipped destination keeps the fingerprint it already has.
+      if (!failed && !noChanges && outcome.writeFailures === 0) {
+        await storeSyncFingerprint(runId, configured.id, dest.service, fingerprint);
+      }
     }
 
     await prisma.syncRun.update({ where: { id: runId }, data: { status: "success", finishedAt: new Date() } });

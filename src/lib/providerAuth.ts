@@ -222,10 +222,11 @@ async function writeConnection(
   const config = await prisma.syncConfig.upsert({ where: { userId }, create: { userId }, update: {} });
   // Identity-only services (Logto) never become sync destinations.
   if (!isSyncService(service)) return;
+  // A linked account may be a different one from before, with different contents, so its destination is compared again.
   await prisma.syncDestinationConfig.upsert({
     where: { syncConfigId_service: { syncConfigId: config.id, service } },
     create: { service, syncConfigId: config.id },
-    update: {},
+    update: { lastSyncFingerprint: null, lastSyncedAt: null },
   });
 }
 

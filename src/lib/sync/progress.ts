@@ -41,6 +41,8 @@ export type DestinationProgress = {
   updated: number;
   unchanged: number;
   skipped: number;
+  /** True when the destination was skipped because nothing changed since its last successful sync. */
+  noChanges: boolean;
   startedAt: number | null;
   finishedAt: number | null;
 };
@@ -61,6 +63,7 @@ type DestinationEntry = {
   total: number;
   /** Reference to the live result object of the running apply function, or null before it is attached. */
   live: LiveCounts | null;
+  noChanges: boolean;
   startedAt: number | null;
   finishedAt: number | null;
 };
@@ -79,7 +82,7 @@ export type ProgressStore = {
   setSourceState(userId: string, state: "reading" | "done", entryCount?: number): void;
   beginDestination(userId: string, service: ServiceId, total: number): void;
   attachLiveCounts(userId: string, service: ServiceId, counts: LiveCounts): void;
-  finishDestination(userId: string, service: ServiceId, state: "done" | "failed"): void;
+  finishDestination(userId: string, service: ServiceId, state: "done" | "failed", noChanges?: boolean): void;
   finishProgress(userId: string, status: FinishStatus): void;
   snapshotProgress(userId: string): ProgressSnapshot | null;
 };
@@ -125,6 +128,7 @@ export function createProgressStore(options: ProgressStoreOptions = {}): Progres
           state: "pending",
           total: 0,
           live: null,
+          noChanges: false,
           startedAt: null,
           finishedAt: null,
         })),
@@ -150,7 +154,7 @@ export function createProgressStore(options: ProgressStoreOptions = {}): Progres
       if (!run) return;
       let dest = run.destinations.find((d) => d.service === service);
       if (!dest) {
-        dest = { service, state: "pending", total: 0, live: null, startedAt: null, finishedAt: null };
+        dest = { service, state: "pending", total: 0, live: null, noChanges: false, startedAt: null, finishedAt: null };
         run.destinations.push(dest);
       }
       dest.state = "running";
@@ -163,10 +167,11 @@ export function createProgressStore(options: ProgressStoreOptions = {}): Progres
       if (dest) dest.live = counts;
     },
 
-    finishDestination(userId, service, state) {
+    finishDestination(userId, service, state, noChanges = false) {
       const dest = runFor(userId)?.destinations.find((d) => d.service === service);
       if (!dest) return;
       dest.state = state;
+      dest.noChanges = noChanges;
       dest.finishedAt = now();
     },
 
@@ -205,6 +210,7 @@ export function createProgressStore(options: ProgressStoreOptions = {}): Progres
             updated: counts.updated,
             unchanged: counts.unchanged,
             skipped: counts.skipped,
+            noChanges: d.noChanges,
             startedAt: d.startedAt,
             finishedAt: d.finishedAt,
           };

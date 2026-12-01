@@ -218,6 +218,7 @@
         "skipped": "{count} skipped"
       },
       "processed": "{processed} of {total, plural, one {# title} other {# titles}}",
+      "noChanges": "No changes, skipped",
       "failed": "Stopped with an error",
       "viewHistory": "View history"
     },
