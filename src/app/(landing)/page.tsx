@@ -326,10 +326,6 @@ export default async function LandingPage() {
               </div>
               <div className="span-6 start-7 stack-4">
                 <p className="t-lead muted">{t("app.lead")}</p>
-                <a className="link" href="#features">
-                  {t("app.link")}
-                  <ArrowIcon />
-                </a>
               </div>
             </div>
 

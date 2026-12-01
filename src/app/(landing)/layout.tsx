@@ -436,6 +436,10 @@ html body #features .stage { -webkit-mask: none; mask: none; }
 html body #features .stage > * { top: 50%; bottom: auto; translate: 0 -50%; height: auto; }
 html body #features .stage > * > :is([data-ui], .ui) { height: auto; }
 @media (min-width: 1024px) { html body #features article.card > p { min-height: 3lh; } }
+/* No pause buttons in the feature cards (the kit's disc, and the diagram's). The animations keep playing. The title's
+   44px reserve for the kit's disc goes too, so the card titles lay out the same at every width. */
+#features button.ui-pause, #features button.loop-pause { display: none; }
+#features .ui-pause-beside { padding-right: 0; }
 /* Sections take the height of their content (the kit's one-screen-per-section rhythm left cards stretched and sections of unequal height). */
 html body main > section.section:not(.hero, .section--hero), html body footer.closing {
   height: auto; min-height: 0; display: block;
