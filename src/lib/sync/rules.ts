@@ -27,9 +27,8 @@ export type DestinationFlags = {
   importPriority: boolean;
 };
 
-/** Fields AniLiberty cannot provide (as a source) or store (as a destination). */
+/** Fields AniLiberty cannot provide (as a source) or store (as a destination). Progress is supported. */
 export const ANILIBERTY_UNSUPPORTED_FIELDS = [
-  "importProgress",
   "importNotes",
   "importCustomLists",
   "importStartDate",
@@ -47,11 +46,12 @@ export const ANILIBERTY_RECONNECT_MESSAGE =
 /**
  * Returns the destination config the engine should actually use for a run.
  *
- * - AniLiberty as SOURCE has no progress, dates, notes, rewatches, priority or custom lists,
- *   and no manga. Those are forced off so that no destination is written with 0/null for
- *   them, and existing values are never part of a diff. Manga is forced off so the
- *   destructive pass cannot remove manga that the source never had.
- * - AniLiberty as DESTINATION stores only anime status and score, so the same fields are forced off.
+ * - AniLiberty as SOURCE has no dates, notes, rewatches, priority or custom lists, and no manga.
+ *   Those are forced off so that no destination is written with 0/null for them, and existing
+ *   values are never part of a diff. Manga is forced off so the destructive pass cannot remove
+ *   manga that the source never had. Progress is not forced off: it comes from watched episodes.
+ * - AniLiberty as DESTINATION stores anime status, watched episodes and score, so the other
+ *   fields are forced off.
  */
 export function effectiveDestination<T extends DestinationFlags>(dest: T, sourceService: ServiceId | string): T {
   if (sourceService !== "ANILIBERTY" && dest.service !== "ANILIBERTY") return dest;
@@ -78,10 +78,14 @@ export function destructiveBlockReason(input: { sourceService: string; sourceCou
 /**
  * Per-entry view of the write flags. An AniLiberty source entry whose rating could not be read
  * (`scoreKnown: false`) must never produce a score write, because a 0 would clear the rating
- * on the destination.
+ * on the destination. The same holds for progress (`progressKnown: false`): an unknown progress
+ * is never written or diffed.
  */
-export function writeFieldsFor<T extends { score: boolean }>(entry: NormalizedEntry, fields: T): T {
-  return entry.scoreKnown === false ? { ...fields, score: false } : fields;
+export function writeFieldsFor<T extends { score?: boolean; progress?: boolean }>(entry: NormalizedEntry, fields: T): T {
+  let out = fields;
+  if (entry.scoreKnown === false) out = { ...out, score: false };
+  if (entry.progressKnown === false && "progress" in out) out = { ...out, progress: false };
+  return out;
 }
 
 /** Appends source-side skips to a destination result and keeps the counters in step with the list. */
@@ -118,14 +122,19 @@ export type AnilibertySourceBuild = {
  * - Several releases resolving to the same MAL id are all skipped as ambiguous (never guessed).
  * - `scores` is the rating map read for this run. `undefined` means ratings were not read at all,
  *   so every entry is `scoreKnown: false`. A release missing from a provided map (its read failed) is also unknown.
+ * - `progress` is the highest watched episode per release, read for this run. `undefined` means the history
+ *   was not read, so every entry is `progressKnown: false`. A release with no watched episodes is progress 0
+ *   and known, except a COMPLETED entry with no history: its progress stays 0 but is unknown, so that
+ *   completing a title on AniLiberty never clears an episode count elsewhere.
  *
- * Progress, dates, notes, rewatches, priority and custom lists are set to neutral values, and
- * the engine forces the matching destination flags off for ANILIBERTY sources.
+ * Dates, notes, rewatches, priority and custom lists are set to neutral values, and the engine forces the
+ * matching destination flags off for ANILIBERTY sources.
  */
 export function buildAnilibertySourceEntries(
   collections: CollectionEntry[],
   index: CatalogIndex,
-  scores?: Map<number, number | null>
+  scores?: Map<number, number | null>,
+  progress?: Map<number, number>
 ): AnilibertySourceBuild {
   const skipped: SkippedEntry[] = [];
   const byMal = new Map<number, { releaseId: number; type: AnilibertyCollectionType }[]>();
@@ -168,15 +177,17 @@ export function buildAnilibertySourceEntries(
     // never written over a rating that came from AniLiberty.
     const rating = scores?.get(releaseId);
     const known = typeof rating === "number";
+    const status = fromAnilibertyStatus(type);
+    const watched = progress?.get(releaseId);
     entries.push({
       malId,
       mediaKind: "ANIME",
       title: index.byRelease.get(releaseId)?.name || `AniLiberty release #${releaseId}`,
-      status: fromAnilibertyStatus(type),
+      status,
       score: typeof rating === "number" ? rating : 0,
       scoreKnown: known,
-      // AniLiberty has none of these; the engine also forces the matching destination flags off.
-      progress: 0,
+      progress: watched ?? 0,
+      progressKnown: progress !== undefined && !(watched === undefined && status === "COMPLETED"),
       progressVolumes: null,
       repeatCount: 0,
       priority: 0,
@@ -214,6 +225,15 @@ export function ratingReadAllowed(readsSoFar: number): boolean {
   return readsSoFar < SOURCE_RATING_FETCH_LIMIT;
 }
 
+/**
+ * Episode uuids to mark watched so that the release reaches `targetProgress`: every episode with an
+ * ordinal up to the target that is not already watched. Never includes episodes above the target, and
+ * a release with fewer episodes than the target yields all of them.
+ */
+export function episodesToMark(episodes: { id: string; ordinal: number }[], watchedIds: ReadonlySet<string>, targetProgress: number): string[] {
+  return episodes.filter((e) => e.ordinal <= targetProgress && !watchedIds.has(e.id)).map((e) => e.id);
+}
+
 export type AnilibertyTarget = { kind: "ok"; releaseId: number } | { kind: "skip"; reason: string };
 
 /** MAL id -> AniLiberty release. Missing and ambiguous are skipped with a reason, never guessed. */
@@ -243,9 +263,9 @@ export type AnilibertyWriteInput = {
 
 /**
  * Decides what to write for one entry. Creates always carry a collection type (the API requires one);
- * for brand-new entries the score is written if known, and progress is not sent at all, so
- * the destination keeps its own default (0).
+ * for brand-new entries the score is written if known.
  * For existing entries, only the status (when writeStatus) and the rating are compared.
+ * Watched episodes are not part of this plan; the engine marks them separately (see episodesToMark).
  */
 export function planAnilibertyWrite(input: AnilibertyWriteInput): AnilibertyWritePlan {
   const desired = toAnilibertyStatus(input.desiredStatus);

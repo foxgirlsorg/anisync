@@ -15,6 +15,7 @@ import {
   releasesToRemove,
   SOURCE_RATING_FETCH_LIMIT,
   destructiveBlockReason,
+  episodesToMark,
   ratingReadAllowed,
   targetForMal,
   unknownRowSkips,
@@ -58,7 +59,6 @@ const baseDest: DestinationFlags = {
 
 const UNSUPPORTED = [
   "importManga",
-  "importProgress",
   "importNotes",
   "importCustomLists",
   "importStartDate",
@@ -69,15 +69,28 @@ const UNSUPPORTED = [
 
 // --- effectiveDestination -----------------------------------------------------
 
-test("AniLiberty source forces progress, dates, notes, rewatches, priority, custom lists and manga off", () => {
+test("AniLiberty source forces dates, notes, rewatches, priority, custom lists and manga off", () => {
   const out = effectiveDestination(baseDest, "ANILIBERTY");
   for (const key of UNSUPPORTED) assert.equal(out[key], false, key);
-  // What AniLiberty can carry is untouched.
+  // What AniLiberty can carry is untouched, progress included.
   assert.equal(out.importStatus, true);
+  assert.equal(out.importProgress, true);
   assert.equal(out.importRatings, true);
   assert.equal(out.importAnime, true);
   // Destructive is never run when AniLiberty is the source.
   assert.equal(out.destructive, false);
+});
+
+test("AniLiberty as destination keeps progress on, and forces the other unsupported fields off", () => {
+  const out = effectiveDestination({ ...baseDest, service: "ANILIBERTY" }, "MAL");
+  assert.equal(out.importProgress, true);
+  assert.equal(out.importStatus, true);
+  assert.equal(out.importRatings, true);
+});
+
+test("AniLiberty as a source keeps progress on for a destination that imports it", () => {
+  assert.equal(effectiveDestination({ ...baseDest, importProgress: false }, "ANILIBERTY").importProgress, false);
+  assert.equal(effectiveDestination(baseDest, "ANILIBERTY").importProgress, true);
 });
 
 test("AniLiberty as destination keeps destructive as configured (it only removes its own releases)", () => {
@@ -116,6 +129,26 @@ test("known and unspecified scores keep the destination's score flag", () => {
   const unspecified = {} as NormalizedEntry;
   assert.equal(writeFieldsFor(known, { score: true }).score, true);
   assert.equal(writeFieldsFor(unspecified, { score: true }).score, true);
+});
+
+test("an entry with unknown progress never writes or diffs progress, and leaves the other flags alone", () => {
+  const entry = { progressKnown: false } as NormalizedEntry;
+  const out = writeFieldsFor(entry, { progress: true, score: true, status: true });
+  assert.equal(out.progress, false);
+  assert.equal(out.score, true);
+  assert.equal(out.status, true);
+});
+
+test("known and unspecified progress keep the destination's progress flag", () => {
+  assert.equal(writeFieldsFor({ progressKnown: true } as NormalizedEntry, { progress: true }).progress, true);
+  assert.equal(writeFieldsFor({} as NormalizedEntry, { progress: true }).progress, true);
+});
+
+test("unknown scores and unknown progress are both respected together", () => {
+  const entry = { scoreKnown: false, progressKnown: false } as NormalizedEntry;
+  const out = writeFieldsFor(entry, { progress: true, score: true });
+  assert.equal(out.progress, false);
+  assert.equal(out.score, false);
 });
 
 // --- buildAnilibertySourceEntries ---------------------------------------------
@@ -237,6 +270,63 @@ test("a release whose rating read failed stays unknown even when other ratings a
   const built = buildAnilibertySourceEntries([collections[0], collections[3]], index, scores);
   assert.equal(built.entries.find((e) => e.malId === 100)!.scoreKnown, true);
   assert.equal(built.entries.find((e) => e.malId === 400)!.scoreKnown, false);
+});
+
+// --- progress (watched episodes) -----------------------------------------------
+
+test("without a progress map every AniLiberty entry has unknown progress", () => {
+  const built = buildAnilibertySourceEntries([collections[0]], index);
+  assert.equal(built.entries[0].progress, 0);
+  assert.equal(built.entries[0].progressKnown, false);
+});
+
+test("with a progress map, watched releases carry their progress and are known", () => {
+  const progress = new Map<number, number>([[1, 7]]);
+  const built = buildAnilibertySourceEntries([collections[0], collections[3]], index, undefined, progress);
+  const alpha = built.entries.find((e) => e.malId === 100)!;
+  const delta = built.entries.find((e) => e.malId === 400)!;
+  assert.equal(alpha.progress, 7);
+  assert.equal(alpha.progressKnown, true);
+  // Delta is DROPPED with no history: progress 0 is a real, known value.
+  assert.equal(delta.progress, 0);
+  assert.equal(delta.progressKnown, true);
+});
+
+test("a COMPLETED entry with no history keeps progress 0 but is unknown, so it is never written", () => {
+  const progress = new Map<number, number>();
+  const built = buildAnilibertySourceEntries([collections[1]], index, undefined, progress);
+  const entry = built.entries[0];
+  assert.equal(entry.status, "COMPLETED");
+  assert.equal(entry.progress, 0);
+  assert.equal(entry.progressKnown, false);
+  assert.equal(writeFieldsFor(entry, { progress: true, status: true }).progress, false);
+});
+
+test("episodesToMark returns unwatched episodes up to the target only", () => {
+  const episodes = [
+    { id: "a", ordinal: 1 },
+    { id: "b", ordinal: 2 },
+    { id: "c", ordinal: 3 },
+    { id: "d", ordinal: 4 },
+  ];
+  assert.deepEqual(episodesToMark(episodes, new Set(["a"]), 3), ["b", "c"]);
+});
+
+test("episodesToMark never includes episodes above the target, and a short release gives what exists", () => {
+  const episodes = [
+    { id: "a", ordinal: 1 },
+    { id: "b", ordinal: 12.5 },
+  ];
+  assert.deepEqual(episodesToMark(episodes, new Set(), 12), ["a"]);
+  assert.deepEqual(episodesToMark(episodes, new Set(), 50), ["a", "b"]);
+});
+
+test("episodesToMark returns nothing when every episode up to the target is already watched", () => {
+  const episodes = [
+    { id: "a", ordinal: 1 },
+    { id: "b", ordinal: 2 },
+  ];
+  assert.deepEqual(episodesToMark(episodes, new Set(["a", "b"]), 2), []);
 });
 
 // --- ratingReadPlan -----------------------------------------------------------

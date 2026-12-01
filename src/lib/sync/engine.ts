@@ -14,6 +14,10 @@ import {
   deleteRating,
   getCollectionRead,
   getRating,
+  getReleaseEpisodes,
+  getWatchedEpisodeIds,
+  getWatchedHistory,
+  markEpisodesWatched,
   removeFromCollections,
   setRating,
   type CollectionEntry,
@@ -25,6 +29,7 @@ import {
   destinationErrorReason,
   destructiveBlockReason,
   effectiveDestination,
+  episodesToMark,
   planAnilibertyWrite,
   ratingReadAllowed,
   ratingReadPlan,
@@ -145,8 +150,22 @@ async function fetchSourceEntries(service: ServiceId, conn: ServiceConnection, d
 }
 
 /**
- * AniLiberty as SOURCE. Collections carry no progress, dates, notes or manga, so entries are
- * status-only (effectiveDestination forces the matching destination flags off for the run).
+ * Watched-episode progress per release, read once when some anime destination imports progress.
+ * A failed read is logged and returns undefined, so progress stays unknown and the run continues.
+ */
+async function readWatchedProgress(token: string): Promise<Map<number, number> | undefined> {
+  try {
+    return await getWatchedHistory(token);
+  } catch (err) {
+    log.warn("watch history read failed, progress left unknown", { error: (err as Error).message });
+    return undefined;
+  }
+}
+
+/**
+ * AniLiberty as SOURCE. Collections carry no dates, notes or manga, so those are neutral (effectiveDestination
+ * forces the matching destination flags off for the run). Progress is the highest watched episode per
+ * release, read once and only when some anime destination imports progress.
  * Ratings are read one release at a time, and only when some destination imports ratings. Above
  * SOURCE_RATING_FETCH_LIMIT they are not read and the run continues with statuses only.
  * Releases that cannot be mapped to a MAL id come back as `sourceSkipped`, never silently dropped.
@@ -155,8 +174,11 @@ async function fetchAnilibertySource(conn: ServiceConnection, destinations: Sync
   const token = await getFreshAccessToken(conn.userId, "ANILIBERTY");
   const [index, read] = await Promise.all([loadCatalogIndex(), getCollectionRead(token)]);
   const collections = read.entries;
-  const base = buildAnilibertySourceEntries(collections, index);
   const unknownSkips = unknownRowSkips(read.unknownRows, index);
+
+  const wantsProgress = destinations.some((d) => d.enabled && d.service !== "ANILIBERTY" && d.importAnime && d.importProgress);
+  const progress = wantsProgress ? await readWatchedProgress(token) : undefined;
+  const base = buildAnilibertySourceEntries(collections, index, undefined, progress);
 
   const wantsRatings = destinations.some((d) => d.enabled && d.service !== "ANILIBERTY" && d.importAnime && d.importRatings);
   const plan = ratingReadPlan(base.entries.length, wantsRatings);
@@ -181,7 +203,7 @@ async function fetchAnilibertySource(conn: ServiceConnection, destinations: Sync
     }
   }
 
-  const built = scores ? buildAnilibertySourceEntries(collections, index, scores) : base;
+  const built = scores ? buildAnilibertySourceEntries(collections, index, scores, progress) : base;
   return {
     entries: built.entries,
     sourceSkipped: [...built.skipped, ...unknownSkips],
@@ -469,8 +491,10 @@ async function applyToShikimori(
 
 /**
  * AniLiberty as DESTINATION. Anime only (manga is forced off by effectiveDestination).
- * Status is synced; the score only when importRatings is on. Current ratings are read only for
- * releases already in the user's collections, capped at SOURCE_RATING_FETCH_LIMIT reads per run.
+ * Status is synced; the score only when importRatings is on; progress only when importProgress is on.
+ * Progress marks every episode up to the entry's progress as watched and never un-watches one.
+ * Current ratings and episode lists are read only for releases already in the user's collections,
+ * each kind of read capped at SOURCE_RATING_FETCH_LIMIT per run.
  * Failures are contained: whatever was written before an error keeps its counts, and only the
  * entries whose writes did not complete are marked skipped.
  */
@@ -488,13 +512,25 @@ async function applyToAniliberty(entries: NormalizedEntry[], conn: ServiceConnec
   const writeFields = {
     status: dest.importStatus,
     score: dest.importRatings,
+    progress: dest.importProgress,
     ratingRoundMode: dest.ratingRoundMode as RatingRoundMode,
   };
 
-  type Pending = { entry: NormalizedEntry; releaseId: number; plan: Exclude<AnilibertyWritePlan, { kind: "unchanged" }> };
+  /** `progressIds` are the episodes to mark watched after the collection writes. */
+  type Pending = {
+    entry: NormalizedEntry;
+    releaseId: number;
+    plan: Exclude<AnilibertyWritePlan, { kind: "unchanged" }>;
+    progressIds: string[];
+  };
   const pending: Pending[] = [];
   let ratingReads = 0;
   let ratingCapLogged = false;
+  let progressReads = 0;
+  let progressCapLogged = false;
+  // The account-wide watched set is read at most once, and only when an entry needs it.
+  // `undefined` = not read yet, `null` = the read failed (progress is left untouched for this run).
+  let watchedIds: Set<string> | null | undefined;
 
   // Pass 1: decide per entry. Current ratings are read lazily, and only up to the cap.
   for (const entry of entries) {
@@ -529,6 +565,40 @@ async function applyToAniliberty(entries: NormalizedEntry[], conn: ServiceConnec
       }
     }
 
+    // Progress: only when the source progress is known and above zero. Episodes already watched are skipped,
+    // so an entry that is up to date produces no progress write.
+    let progressIds: string[] = [];
+    if (fields.progress && entry.progress > 0) {
+      if (watchedIds === undefined) {
+        try {
+          watchedIds = await getWatchedEpisodeIds(token);
+        } catch (err) {
+          if (err instanceof AnilibertyAuthError) throw err; // nothing has been written yet
+          watchedIds = null;
+          log.warn("watched episodes read failed, progress left untouched", { destination: "ANILIBERTY", error: (err as Error).message });
+        }
+      }
+      if (watchedIds) {
+        if (!ratingReadAllowed(progressReads)) {
+          // Over the cap: this entry's progress is left untouched, its status is still synced.
+          if (!progressCapLogged) {
+            log.warn("episode read limit reached, leaving remaining progress untouched", { destination: "ANILIBERTY", limit: SOURCE_RATING_FETCH_LIMIT });
+            progressCapLogged = true;
+          }
+        } else {
+          progressReads++;
+          try {
+            const episodes = await getReleaseEpisodes(token, target.releaseId);
+            progressIds = episodesToMark(episodes, watchedIds, entry.progress);
+          } catch (err) {
+            if (err instanceof AnilibertyAuthError) throw err; // nothing has been written yet
+            skip(entry, `Could not read the AniLiberty episode list: ${(err as Error).message}`);
+            continue;
+          }
+        }
+      }
+    }
+
     const plan = planAnilibertyWrite({
       desiredStatus: entry.status,
       existingType,
@@ -536,20 +606,26 @@ async function applyToAniliberty(entries: NormalizedEntry[], conn: ServiceConnec
       scoreTarget,
       currentScore,
     });
-    if (plan.kind === "unchanged") {
+    if (plan.kind === "unchanged" && progressIds.length === 0) {
       result.unchanged++;
       continue;
     }
+    const creating = plan.kind === "create";
     const diffs: string[] = [];
-    if (plan.collectionType) diffs.push("status");
-    if (plan.rating) diffs.push("score");
-    log.info(plan.kind === "update" ? "updating entry" : "creating entry", {
+    if (plan.kind !== "unchanged") {
+      if (plan.collectionType) diffs.push("status");
+      if (plan.rating) diffs.push("score");
+    }
+    if (progressIds.length > 0) diffs.push("progress");
+    log.info(creating ? "creating entry" : "updating entry", {
       destination: "ANILIBERTY",
       malId: entry.malId,
       title: entry.title,
-      diffs: plan.kind === "update" ? diffs : undefined,
+      diffs: creating ? undefined : diffs,
     });
-    pending.push({ entry, releaseId: target.releaseId, plan });
+    // An unchanged collection entry that still needs episodes marked is an update.
+    const writePlan: Pending["plan"] = plan.kind === "unchanged" ? { kind: "update" } : plan;
+    pending.push({ entry, releaseId: target.releaseId, plan: writePlan, progressIds });
   }
 
   // Pass 2: collection writes in batches, then ratings one release at a time. Each step is contained:
@@ -590,6 +666,25 @@ async function applyToAniliberty(entries: NormalizedEntry[], conn: ServiceConnec
         failures.set(p, halted);
       } else {
         failures.set(p, `Rating write failed: ${(err as Error).message}`);
+      }
+    }
+  }
+
+  // Progress after the collection and rating writes. Only watched flags are added; nothing is un-watched.
+  for (const p of pending) {
+    if (p.progressIds.length === 0 || failures.has(p)) continue;
+    if (halted) {
+      failures.set(p, halted);
+      continue;
+    }
+    try {
+      await markEpisodesWatched(token, p.progressIds);
+    } catch (err) {
+      if (err instanceof AnilibertyAuthError) {
+        halted = destinationErrorReason(err);
+        failures.set(p, halted);
+      } else {
+        failures.set(p, `Progress write failed: ${(err as Error).message}`);
       }
     }
   }

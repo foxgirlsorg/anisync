@@ -19,6 +19,11 @@ const MAX_RETRY_AFTER_MS = 30_000;
 /** UNVERIFIED: the spec sets no maxItems on the collections batch endpoints; 100 is a conservative chunk size. */
 const COLLECTION_BATCH_SIZE = 100;
 export const CATALOG_PAGE_LIMIT = 50; // spec: limit > 50 returns 422
+const HISTORY_PAGE_LIMIT = 50;
+/** Upper bound on history pages read per run (10,000 watched episodes). Longer histories are not read at all. */
+const HISTORY_MAX_PAGES = 200;
+/** Episode ids per progress write request. The spec allows up to 1000; 100 keeps requests small. */
+const TIMECODE_BATCH_SIZE = 100;
 
 // ---------------------------------------------------------------------------
 // Status mapping
@@ -97,6 +102,25 @@ const profileResponseSchema = z.object({
 });
 const collectionIdsResponseSchema = z.array(z.tuple([z.number(), z.string()]));
 const ratingResponseSchema = z.object({ release_id: z.number(), score: z.number().nullable() });
+const historyResponseSchema = z.object({
+  data: z.array(
+    z.object({
+      is_watched: z.boolean().nullish(),
+      release_episode: z
+        .object({
+          ordinal: z.number(),
+          release: z.object({ id: z.number() }),
+        })
+        .nullish(),
+    })
+  ),
+  meta: z.object({ pagination: z.object({ total_pages: z.number().nullish() }).nullish() }).nullish(),
+});
+const releaseEpisodesResponseSchema = z.object({
+  episodes: z.array(z.object({ id: z.string(), ordinal: z.number() })),
+});
+/** Each timecode is a tuple [release_episode_id, time, is_watched]. */
+const timecodesResponseSchema = z.array(z.tuple([z.string(), z.number(), z.boolean()]));
 
 const optionalId = z.object({ id: z.number().nullable() }).nullish();
 const catalogRowSchema = z.object({
@@ -118,6 +142,25 @@ export type UnknownCollectionRow = { releaseId: number; rawType: string };
 export type CollectionRead = { entries: CollectionEntry[]; unknownRows: UnknownCollectionRow[] };
 export type CatalogRelease = { releaseId: number; malId: number | null; shikimoriId: number | null; name: string };
 export type CatalogPage = { releases: CatalogRelease[]; totalPages: number | null };
+export type WatchedHistoryRow = { releaseId: number; ordinal: number; isWatched: boolean };
+export type ReleaseEpisode = { id: string; ordinal: number };
+
+/**
+ * Highest watched episode number per release, from history rows. Fractional ordinals (specials such as 12.5)
+ * count as their whole number, so a watched special never raises progress above the episode it follows.
+ * UNVERIFIED: whether AniLiberty's own progress semantics agree with this; it is the chosen mapping.
+ * Duplicate rows for one episode are harmless because only the maximum is kept.
+ */
+export function highestWatchedOrdinalByRelease(rows: WatchedHistoryRow[]): Map<number, number> {
+  const out = new Map<number, number>();
+  for (const row of rows) {
+    if (!row.isWatched || !Number.isFinite(row.ordinal)) continue;
+    const episode = Math.floor(row.ordinal);
+    const previous = out.get(row.releaseId);
+    if (previous === undefined || episode > previous) out.set(row.releaseId, episode);
+  }
+  return out;
+}
 
 // ---------------------------------------------------------------------------
 // Client
@@ -263,7 +306,9 @@ export function createAnilibertyClient(options: AnilibertyClientOptions = {}) {
 
   /**
    * Polls the OTP login. 401 means the code is not linked to a user yet, which is
-   * reported as "pending". 404 (code unknown or expired) and other errors are thrown.
+   * reported as "pending". 500 is treated as pending too, because AniLiberty returns it
+   * for a not-yet-approved code (verified against the live API). 404 (code unknown or
+   * expired) and other errors are thrown.
    */
   async function pollOtp(code: string, deviceId: string): Promise<OtpPollResult> {
     if (!/^\d+$/.test(code)) throw new RangeError("OTP code must be numeric");
@@ -273,9 +318,9 @@ export function createAnilibertyClient(options: AnilibertyClientOptions = {}) {
       path,
       // UNVERIFIED: spec types `code` as integer; a leading-zero code such as "058701" is sent as 58701.
       body: { code: Number(code), device_id: deviceId },
-      allow: [401],
+      allow: [401, 500],
     });
-    if (status === 401) return { status: "pending" };
+    if (status === 401 || status === 500) return { status: "pending" };
     const json = parseOrThrow(loginResponseSchema, data, path, status);
     return { status: "ok", token: json.token };
   }
@@ -362,6 +407,63 @@ export function createAnilibertyClient(options: AnilibertyClientOptions = {}) {
     await send({ method: "DELETE", path: `/anime/releases/${releaseId}/rating`, token });
   }
 
+  // --- Progress (watched episodes) ----------------------------------------
+
+  /**
+   * Highest watched episode per release id, read from the watch history (watched rows only, all pages).
+   * Throws when the history is longer than HISTORY_MAX_PAGES, because a partial map would lower progress.
+   */
+  async function getWatchedHistory(token: string): Promise<Map<number, number>> {
+    const path = "/accounts/users/me/views/history";
+    const rows: WatchedHistoryRow[] = [];
+    for (let page = 1; page <= HISTORY_MAX_PAGES; page++) {
+      // UNVERIFIED: the nested include syntax (dot notation) is taken from the spec's description; the fields are the ones parsed below.
+      const query = `?page=${page}&limit=${HISTORY_PAGE_LIMIT}&f%5Bstatus%5D=watched&include=is_watched,release_episode.ordinal,release_episode.release.id`;
+      const { data, status } = await send({ method: "GET", path: `${path}${query}`, token });
+      const json = parseOrThrow(historyResponseSchema, data, path, status);
+      for (const row of json.data) {
+        if (!row.release_episode) continue;
+        rows.push({
+          releaseId: row.release_episode.release.id,
+          ordinal: row.release_episode.ordinal,
+          isWatched: row.is_watched !== false,
+        });
+      }
+      const totalPages = json.meta?.pagination?.total_pages ?? null;
+      const lastPage = totalPages !== null ? page >= totalPages : json.data.length < HISTORY_PAGE_LIMIT;
+      if (json.data.length === 0 || lastPage) return highestWatchedOrdinalByRelease(rows);
+    }
+    throw new Error(`AniLiberty watch history is longer than ${HISTORY_MAX_PAGES} pages`);
+  }
+
+  /** Episodes of one release, with their uuid and ordinal. */
+  async function getReleaseEpisodes(token: string, releaseId: number): Promise<ReleaseEpisode[]> {
+    const path = `/anime/releases/${releaseId}`;
+    const { data, status } = await send({ method: "GET", path: `${path}?include=episodes.id,episodes.ordinal`, token });
+    const json = parseOrThrow(releaseEpisodesResponseSchema, data, path, status);
+    return json.episodes.map((e) => ({ id: e.id, ordinal: e.ordinal }));
+  }
+
+  /** Uuids of every episode the user has marked watched, from one timecodes request. */
+  async function getWatchedEpisodeIds(token: string): Promise<Set<string>> {
+    const path = "/accounts/users/me/views/timecodes";
+    const { data, status } = await send({ method: "GET", path, token });
+    const rows = parseOrThrow(timecodesResponseSchema, data, path, status);
+    return new Set(rows.filter(([, , watched]) => watched).map(([id]) => id));
+  }
+
+  /** Marks episodes as watched. Never un-watches: the DELETE endpoint is deliberately not used. */
+  async function markEpisodesWatched(token: string, episodeIds: string[]): Promise<void> {
+    for (const batch of chunk(episodeIds, TIMECODE_BATCH_SIZE)) {
+      await send({
+        method: "POST",
+        path: "/accounts/users/me/views/timecodes",
+        token,
+        body: batch.map((id) => ({ time: 0, is_watched: true, release_episode_id: id })),
+      });
+    }
+  }
+
   // --- Catalog ------------------------------------------------------------
 
   /**
@@ -396,6 +498,10 @@ export function createAnilibertyClient(options: AnilibertyClientOptions = {}) {
     setRating,
     deleteRating,
     getCatalogPage,
+    getWatchedHistory,
+    getReleaseEpisodes,
+    getWatchedEpisodeIds,
+    markEpisodesWatched,
   };
 }
 
@@ -419,3 +525,7 @@ export const getRating = defaultClient.getRating;
 export const setRating = defaultClient.setRating;
 export const deleteRating = defaultClient.deleteRating;
 export const getCatalogPage = defaultClient.getCatalogPage;
+export const getWatchedHistory = defaultClient.getWatchedHistory;
+export const getReleaseEpisodes = defaultClient.getReleaseEpisodes;
+export const getWatchedEpisodeIds = defaultClient.getWatchedEpisodeIds;
+export const markEpisodesWatched = defaultClient.markEpisodesWatched;

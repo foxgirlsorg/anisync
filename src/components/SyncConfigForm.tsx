@@ -68,13 +68,12 @@ const FIELD_KEYS = [
 type FieldKey = (typeof FIELD_KEYS)[number];
 
 /**
- * Toggles AniLiberty cannot carry, either as a destination (anime status and ratings only) or as a
- * source (no progress, dates, notes, manga). The engine forces these off, so they are hidden rather
+ * Toggles AniLiberty cannot carry, either as a destination (anime status, watched episodes and ratings
+ * only) or as a source (no dates, notes, manga). The engine forces these off, so they are hidden rather
  * than shown as toggles that do nothing. Their stored values are left alone.
  */
 const ANILIBERTY_UNSUPPORTED_KEYS: readonly FieldKey[] = [
   "importManga",
-  "importProgress",
   "importNotes",
   "importCustomLists",
   "importStartDate",
