@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { Card, CardBody, Chip, Link } from "@heroui/react";
-import { Bug, ExternalLink, FolderGit2, Globe, Hash, Layers, Plug, RefreshCw, Scale } from "lucide-react";
+import { Bug, ExternalLink, FolderGit2, Hash, Layers, Plug, RefreshCw, Scale } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { SYNC_SERVICES, SERVICE_LABELS, SyncServiceId } from "@/lib/constants";
 import { ProviderIcon } from "@/components/ProviderIcon";
@@ -25,12 +25,18 @@ const STEPS: { key: "connect" | "pick" | "sync"; icon: LucideIcon }[] = [
   { key: "sync", icon: RefreshCw },
 ];
 
-const PROJECT_LINKS: { key: "repo" | "issues" | "license" | "website"; href: string; icon: LucideIcon }[] = [
+const PROJECT_LINKS: { key: "repo" | "issues" | "license" | "website"; href: string; icon: LucideIcon | null }[] = [
   { key: "repo", href: "https://github.com/foxgirlsorg/anisync", icon: FolderGit2 },
   { key: "issues", href: "https://github.com/foxgirlsorg/anisync/issues", icon: Bug },
   { key: "license", href: "https://github.com/foxgirlsorg/anisync/blob/main/LICENSE", icon: Scale },
-  { key: "website", href: SITE_URL, icon: Globe },
+  { key: "website", href: SITE_URL, icon: null },
 ];
+
+// foxgirls.org logo, used instead of a generic icon for the foxgirls.org entries.
+const siteLogo = (className: string) => (
+  // eslint-disable-next-line @next/next/no-img-element
+  <img src="/foxgirls.svg" alt="" aria-hidden className={className} />
+);
 
 const cardClass = "border border-divider bg-content1 shadow-none";
 const tileClass = "flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-default-100 text-default-700";
@@ -80,7 +86,15 @@ export default function AboutContent({ version }: Props) {
           <p className="text-sm leading-relaxed text-default-500">{t("keyNote")}</p>
         </div>
         <p className="text-sm text-default-400">
-          <Link {...externalProps} href={SITE_URL} color="foreground" size="sm" underline="hover">
+          <Link
+            {...externalProps}
+            href={SITE_URL}
+            color="foreground"
+            size="sm"
+            underline="hover"
+            className="inline-flex items-center gap-2"
+          >
+            {siteLogo("h-5 w-auto")}
             {t("madeBy")}
           </Link>
           <span className="sr-only">{`, ${t("newTab")}`}</span>
@@ -150,7 +164,12 @@ export default function AboutContent({ version }: Props) {
               </h3>
               <ul>
                 {PROJECT_LINKS.map(({ key, href, icon: Icon }) =>
-                  linkRow(key, href, t(`links.${key}`), <Icon size={18} strokeWidth={1.75} aria-hidden="true" />),
+                  linkRow(
+                    key,
+                    href,
+                    t(`links.${key}`),
+                    Icon ? <Icon size={18} strokeWidth={1.75} aria-hidden="true" /> : siteLogo("h-5 w-auto"),
+                  ),
                 )}
               </ul>
             </div>

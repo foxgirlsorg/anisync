@@ -34,8 +34,10 @@ export default async function Footer({ withTabs = false }: { withTabs?: boolean 
               href="https://foxgirls.org"
               target="_blank"
               rel="noopener noreferrer"
-              className={link}
+              className={`${link} inline-flex items-center gap-2`}
             >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/foxgirls.svg" alt="" aria-hidden className="h-4 w-auto" />
               foxgirls.org
             </a>
           </li>
