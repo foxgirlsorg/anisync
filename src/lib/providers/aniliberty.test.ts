@@ -78,6 +78,12 @@ test("pollOtp treats 401 (not linked yet) as pending", async () => {
   assert.deepEqual(await client.pollOtp("058701", "device-1"), { status: "pending" });
 });
 
+test("pollOtp treats 500 (AniLiberty's answer for an unapproved code) as pending", async () => {
+  const { client, calls } = fakeClient(() => ({ status: 500, body: { message: "not approved" } }));
+  assert.deepEqual(await client.pollOtp("058701", "device-1"), { status: "pending" });
+  assert.equal(calls.length, 1);
+});
+
 test("pollOtp returns the token once linked", async () => {
   const { client, calls } = fakeClient(() => ({ status: 200, body: { token: "secret-token" } }));
   assert.deepEqual(await client.pollOtp("058701", "device-1"), { status: "ok", token: "secret-token" });

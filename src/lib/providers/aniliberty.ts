@@ -263,7 +263,9 @@ export function createAnilibertyClient(options: AnilibertyClientOptions = {}) {
 
   /**
    * Polls the OTP login. 401 means the code is not linked to a user yet, which is
-   * reported as "pending". 404 (code unknown or expired) and other errors are thrown.
+   * reported as "pending". 500 is treated as pending too, because AniLiberty returns it
+   * for a not-yet-approved code (verified against the live API). 404 (code unknown or
+   * expired) and other errors are thrown.
    */
   async function pollOtp(code: string, deviceId: string): Promise<OtpPollResult> {
     if (!/^\d+$/.test(code)) throw new RangeError("OTP code must be numeric");
@@ -273,9 +275,9 @@ export function createAnilibertyClient(options: AnilibertyClientOptions = {}) {
       path,
       // UNVERIFIED: spec types `code` as integer; a leading-zero code such as "058701" is sent as 58701.
       body: { code: Number(code), device_id: deviceId },
-      allow: [401],
+      allow: [401, 500],
     });
-    if (status === 401) return { status: "pending" };
+    if (status === 401 || status === 500) return { status: "pending" };
     const json = parseOrThrow(loginResponseSchema, data, path, status);
     return { status: "ok", token: json.token };
   }
