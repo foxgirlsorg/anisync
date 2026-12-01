@@ -62,8 +62,7 @@
       "website": "foxgirls.org"
     },
     "newTab": "откроется в новой вкладке",
-    "versionChip": "v{version}",
-    "madeBy": "Сделано foxgirls.org"
+    "versionChip": "v{version}"
   },
   "auth": {
     "login": {
@@ -842,7 +841,6 @@
     "app": {
       "h2": "Один источник. Все списки обновлены.",
       "lead": "Выберите любой подключённый аккаунт основным. AniSync читает его записи, приводит оценки к шкале каждого сервиса и записывает только изменения.",
-      "link": "Посмотреть правила назначений",
       "frameLabel": "Очередь синхронизации AniSync рядом с этапами переноса из MyAnimeList в AniList, Shikimori и AniLiberty",
       "winOpen": "В очереди",
       "winWork": "Идёт",

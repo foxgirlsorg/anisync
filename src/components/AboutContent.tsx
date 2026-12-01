@@ -79,26 +79,12 @@ export default function AboutContent({ version }: Props) {
           </Chip>
         </div>
         <p className="text-base leading-relaxed text-default-500">{t("intro")}</p>
-        <div className="flex items-start gap-3 rounded-large border border-divider bg-content1 p-4">
+        <div className="flex items-center gap-3 rounded-large border border-divider bg-content1 p-4">
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-default-100 text-default-600">
             <Hash size={18} strokeWidth={1.75} aria-hidden="true" />
           </span>
           <p className="text-sm leading-relaxed text-default-500">{t("keyNote")}</p>
         </div>
-        <p className="text-sm text-default-400">
-          <Link
-            {...externalProps}
-            href={SITE_URL}
-            color="foreground"
-            size="sm"
-            underline="hover"
-            className="inline-flex items-center gap-2"
-          >
-            {siteLogo("h-5 w-auto")}
-            {t("madeBy")}
-          </Link>
-          <span className="sr-only">{`, ${t("newTab")}`}</span>
-        </p>
       </header>
 
       <section aria-labelledby="how-heading" className="flex flex-col gap-3">

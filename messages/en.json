@@ -62,8 +62,7 @@
       "website": "foxgirls.org"
     },
     "newTab": "opens in a new tab",
-    "versionChip": "v{version}",
-    "madeBy": "Made by foxgirls.org"
+    "versionChip": "v{version}"
   },
   "auth": {
     "login": {
@@ -842,7 +841,6 @@
     "app": {
       "h2": "One source list. Every destination updated.",
       "lead": "Pick any connected account as the source of truth. AniSync reads its entries, converts scores to each site's scale, and writes only the changes.",
-      "link": "See destination rules",
       "frameLabel": "AniSync sync queue beside a live multi-destination sync pipeline from MyAnimeList to AniList, Shikimori, and AniLiberty",
       "winOpen": "Queued",
       "winWork": "Syncing",
