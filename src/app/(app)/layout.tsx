@@ -37,7 +37,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           <Providers>
             <Nav user={user ? { displayName: user.displayName, email: user.email, isAdmin: user.isAdmin } : null} />
             <div className={`flex flex-1 flex-col ${user ? "md:pl-60" : ""}`}>
-              <main className="mx-auto w-full max-w-6xl flex-1 px-4 pt-6 pb-6">{children}</main>
+              <main className="mx-auto w-full max-w-6xl flex-1 min-h-screen min-h-dvh px-4 pt-6 pb-6 md:min-h-0">{children}</main>
               <FooterGate>
                 <Footer withTabs={!!user} />
               </FooterGate>

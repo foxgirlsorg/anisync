@@ -7,13 +7,13 @@ export default async function Footer({ withTabs = false }: { withTabs?: boolean 
 
   return (
     <footer
-      className={`mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-divider px-4 pt-5 text-xs text-default-500 ${
-        withTabs ? "pb-24 md:pb-5" : "pb-5"
+      className={`mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-x-5 gap-y-2 border-t border-divider px-4 pt-5 text-xs text-default-500 ${
+        withTabs ? "pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-5" : "pb-5"
       }`}
     >
-      <span>© {new Date().getFullYear()} AniSync</span>
+      <span className="w-full md:w-auto">© {new Date().getFullYear()} AniSync</span>
       <nav aria-label={t("label")}>
-        <ul className="flex flex-wrap gap-x-5 gap-y-1">
+        <ul className="flex flex-wrap gap-x-5 gap-y-2">
           <li>
             <NextLink href="/about" className={link}>
               {t("about")}
