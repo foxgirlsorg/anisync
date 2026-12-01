@@ -273,7 +273,7 @@ export default function DashboardClient({
       <section aria-labelledby="sync-heading">
         <Card className="border border-divider bg-content1 shadow-none">
           <CardBody className="flex flex-col gap-4 p-5 md:flex-row md:items-center md:justify-between">
-            <div className="flex min-w-0 items-start gap-3">
+            <div className="flex min-w-0 items-center gap-3">
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/15 text-primary">
                 <RefreshCw size={18} strokeWidth={1.75} aria-hidden="true" />
               </span>
