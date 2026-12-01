@@ -23,6 +23,9 @@ export type NormalizedEntry = {
   /** Only set by AniLiberty sources, where ratings are opt-in. `false` = the score was not read,
    * so the engine must neither write nor diff it for this entry. Undefined means the score is known. */
   scoreKnown?: boolean;
+  /** Only set by AniLiberty sources, where watched history is read per run. `false` = the progress was not
+   * read (or is not trustworthy), so the engine must neither write nor diff it for this entry. Undefined means known. */
+  progressKnown?: boolean;
 };
 
 export type OAuthCredentials = {

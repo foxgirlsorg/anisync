@@ -272,10 +272,10 @@
       }
     },
     "aniliberty": {
-      "note": "AniLiberty stores anime status and, if enabled, ratings only. Manga, progress, dates, notes, rewatches, priority and custom lists aren't synced to it."
+      "note": "AniLiberty stores anime status, watched episodes and, if enabled, ratings. Manga, dates, notes, rewatches, priority and custom lists aren't synced to it."
     },
     "fromAniliberty": {
-      "note": "AniLiberty provides anime status only, plus ratings when enabled. Progress, dates and notes aren't synced from it, so those options are hidden here. Manga isn't read from it either.",
+      "note": "AniLiberty provides anime status, watched episodes and, if enabled, ratings. Dates and notes aren't synced from it, so those options are hidden here. Manga isn't read from it either.",
       "noDestructive": "Destructive sync is off while AniLiberty is the source. Its catalog is small, so removing titles that aren't in it would wipe most of this list."
     },
     "empty": {
@@ -954,7 +954,7 @@
       "q2": "Will AniSync delete titles from destination lists?",
       "a2": "Only if you enable destructive import for that destination. Destructive sync is always off when AniLiberty is the source.",
       "q3": "What does AniLiberty sync?",
-      "a3": "AniLiberty syncs anime watch status and ratings. Manga, episode progress, dates, notes, rewatches, priority, and custom lists are skipped.",
+      "a3": "AniLiberty syncs anime watch status, watched episodes and ratings. Manga, dates, notes, rewatches, priority, and custom lists are skipped.",
       "q4": "How are ratings converted between sites?",
       "a4": "Scores convert to a universal 0–10 scale. Each destination lets you pick nearest, round up, or round down.",
       "q5": "How do I configure OAuth apps when self-hosting?",
