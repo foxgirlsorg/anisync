@@ -45,7 +45,7 @@ const DEFAULT_LOGTO_FLAGS: LogtoFlags = {
 };
 
 /** Outlined inputs: HeroUI's bordered wrapper alone can read as a bottom line next to the others. */
-const OUTLINED_INPUT = { inputWrapper: "border-1 border-default-300" };
+const OUTLINED_INPUT = { base: "mb-0", helperWrapper: "hidden", inputWrapper: "border-1 border-default-300" };
 
 type Values = {
   [K in keyof Settings]: string;
@@ -349,7 +349,7 @@ function LogtoPanel({
         <p className="-mt-2 pl-11 text-xs text-default-500">{t("trustEmailHelp")}</p>
       </div>
 
-      <div className="grid items-start gap-4 sm:grid-cols-2">
+      <div className="grid items-start gap-x-4 gap-y-4 sm:grid-cols-2">
         <Input
           type="url"
           inputMode="url"
@@ -361,7 +361,6 @@ function LogtoPanel({
           onValueChange={(v) => onChange("logto_endpoint", v)}
           placeholder="https://your-tenant.logto.app"
           isInvalid={invalid}
-          errorMessage={invalid ? t("endpointInvalid") : undefined}
           autoComplete="off"
           spellCheck="false"
         />
@@ -388,7 +387,8 @@ function LogtoPanel({
           spellCheck="false"
         />
       </div>
-      <div className="-mt-2 flex flex-col gap-1 text-xs text-default-500">
+      <div className="flex flex-col gap-1 text-xs text-default-500">
+        {invalid && <p className="text-danger">{t("endpointInvalid")}</p>}
         <p>{t("endpointHelp")}</p>
         {secretSet && <p>{t("secretKeepHelp")}</p>}
       </div>
@@ -419,21 +419,23 @@ function AnilibertyPanel({
         {t("enable")}
       </Switch>
 
-      <Input
-        label={t("apiBase")}
-        labelPlacement="outside"
-        variant="bordered"
-        type="url"
-        inputMode="url"
-        value={apiBase}
-        onValueChange={(v) => onChange("aniliberty_api_base", v)}
-        placeholder="https://aniliberty.top/api/v1"
-        description={t("apiBaseHelp")}
-        isInvalid={invalid}
-        errorMessage={invalid ? t("apiBaseInvalid") : undefined}
-        autoComplete="off"
-        spellCheck="false"
-      />
+      <div className="flex flex-col gap-1">
+        <Input
+          label={t("apiBase")}
+          labelPlacement="outside"
+          variant="bordered"
+          type="url"
+          inputMode="url"
+          value={apiBase}
+          onValueChange={(v) => onChange("aniliberty_api_base", v)}
+          placeholder="https://aniliberty.top/api/v1"
+          isInvalid={invalid}
+          autoComplete="off"
+          spellCheck="false"
+        />
+        <p className="text-xs text-default-500">{t("apiBaseHelp")}</p>
+        {invalid && <p className="text-xs text-danger">{t("apiBaseInvalid")}</p>}
+      </div>
     </div>
   );
 }
@@ -482,7 +484,7 @@ function ProviderPanel({
         <p className="text-xs text-default-500">{t("redirectHint")}</p>
       </div>
 
-      <div className="grid items-start gap-4 sm:grid-cols-2">
+      <div className="grid items-start gap-x-4 gap-y-4 sm:grid-cols-2">
         <Input
           label={t("clientId")}
           labelPlacement="outside"
@@ -506,18 +508,20 @@ function ProviderPanel({
           spellCheck="false"
         />
       </div>
-      {isConfigured && <p className="-mt-2 text-xs text-default-500">{t("secretKeepHelp")}</p>}
+      {isConfigured && <p className="text-xs text-default-500">{t("secretKeepHelp")}</p>}
 
       {service === "SHIKIMORI" && (
-        <Input
-          label={t("appName")}
-          labelPlacement="outside"
-          variant="bordered"
-          value={values.shikimori_app_name}
-          onValueChange={(v) => onChange("shikimori_app_name", v)}
-          placeholder="AniSync"
-          description={t("appNameHelp")}
-        />
+        <div className="flex flex-col gap-1">
+          <Input
+            label={t("appName")}
+            labelPlacement="outside"
+            variant="bordered"
+            value={values.shikimori_app_name}
+            onValueChange={(v) => onChange("shikimori_app_name", v)}
+            placeholder="AniSync"
+          />
+          <p className="text-xs text-default-500">{t("appNameHelp")}</p>
+        </div>
       )}
     </div>
   );
