@@ -41,6 +41,14 @@ import {
   writeFieldsFor,
   type AnilibertyWritePlan,
 } from "@/lib/sync/rules";
+import {
+  attachLiveCounts,
+  beginDestination,
+  finishDestination,
+  finishProgress,
+  setSourceState,
+  startProgress,
+} from "@/lib/sync/progress";
 import type { SyncDestinationConfig, ServiceConnection } from "@/generated/prisma";
 
 const log = createLogger("sync");
@@ -79,6 +87,9 @@ type DestinationResult = {
   skipped: number;
   skippedEntries: SkippedEntry[];
 };
+
+/** Receives each destination's result object right after it is created; the apply loop keeps mutating it. */
+type ResultObserver = (result: DestinationResult) => void;
 
 /** Fields shared by all three destinations' write-field option objects that
  * don't need provider-specific conversion to compare (score is handled
@@ -216,12 +227,18 @@ function filterForDestination(entries: NormalizedEntry[], dest: SyncDestinationC
   return entries.filter((e) => (e.mediaKind === "ANIME" ? dest.importAnime : dest.importManga));
 }
 
-async function applyToMal(entries: NormalizedEntry[], conn: ServiceConnection, dest: SyncDestinationConfig): Promise<DestinationResult> {
+async function applyToMal(
+  entries: NormalizedEntry[],
+  conn: ServiceConnection,
+  dest: SyncDestinationConfig,
+  onResult?: ResultObserver
+): Promise<DestinationResult> {
   const token = await getFreshAccessToken(conn.userId, "MAL");
   const [existingAnime, existingManga] = await Promise.all([mal.fetchAnimeList(token), mal.fetchMangaList(token)]);
   const existingByKey = new Map([...existingAnime, ...existingManga].map((e) => [`${e.mediaKind}:${e.malId}`, e]));
 
   const result: DestinationResult = { created: 0, updated: 0, unchanged: 0, skipped: 0, skippedEntries: [] };
+  onResult?.(result);
   const writeFields = {
     status: dest.importStatus,
     progress: dest.importProgress,
@@ -285,7 +302,8 @@ async function applyToMal(entries: NormalizedEntry[], conn: ServiceConnection, d
 async function applyToAnilist(
   entries: NormalizedEntry[],
   conn: ServiceConnection,
-  dest: SyncDestinationConfig
+  dest: SyncDestinationConfig,
+  onResult?: ResultObserver
 ): Promise<DestinationResult> {
   const token = await getFreshAccessToken(conn.userId, "ANILIST");
   const userId = Number(conn.externalUserId);
@@ -317,6 +335,7 @@ async function applyToAnilist(
   ]);
 
   const result: DestinationResult = { created: 0, updated: 0, unchanged: 0, skipped: 0, skippedEntries: [] };
+  onResult?.(result);
   const writeFields = {
     status: dest.importStatus,
     progress: dest.importProgress,
@@ -399,7 +418,8 @@ async function applyToAnilist(
 async function applyToShikimori(
   entries: NormalizedEntry[],
   conn: ServiceConnection,
-  dest: SyncDestinationConfig
+  dest: SyncDestinationConfig,
+  onResult?: ResultObserver
 ): Promise<DestinationResult> {
   const creds = await getShikimoriCredentials();
   if (!creds) throw new Error("Shikimori credentials are not configured");
@@ -423,6 +443,7 @@ async function applyToShikimori(
   const rateIdByKind = { ANIME: animeResult.rateIds, MANGA: mangaResult.rateIds };
 
   const result: DestinationResult = { created: 0, updated: 0, unchanged: 0, skipped: 0, skippedEntries: [] };
+  onResult?.(result);
   const writeFields = {
     status: dest.importStatus,
     progress: dest.importProgress,
@@ -498,13 +519,19 @@ async function applyToShikimori(
  * Failures are contained: whatever was written before an error keeps its counts, and only the
  * entries whose writes did not complete are marked skipped.
  */
-async function applyToAniliberty(entries: NormalizedEntry[], conn: ServiceConnection, dest: SyncDestinationConfig): Promise<DestinationResult> {
+async function applyToAniliberty(
+  entries: NormalizedEntry[],
+  conn: ServiceConnection,
+  dest: SyncDestinationConfig,
+  onResult?: ResultObserver
+): Promise<DestinationResult> {
   const token = await getFreshAccessToken(conn.userId, "ANILIBERTY");
   const index: CatalogIndex = await loadCatalogIndex();
   const current: CollectionEntry[] = (await getCollectionRead(token)).entries;
   const currentByRelease = new Map(current.map((c) => [c.releaseId, c.type]));
 
   const result: DestinationResult = { created: 0, updated: 0, unchanged: 0, skipped: 0, skippedEntries: [] };
+  onResult?.(result);
   const skip = (entry: NormalizedEntry, reason: string) => {
     result.skipped++;
     result.skippedEntries.push({ malId: entry.malId, title: entry.title, reason });
@@ -718,7 +745,61 @@ async function applyToAniliberty(entries: NormalizedEntry[], conn: ServiceConnec
   return result;
 }
 
-export async function runSync(userId: string, trigger: "manual" | "scheduled") {
+/**
+ * Runs a progress-tracker call and swallows any error. Progress is informational only, so a tracker
+ * failure must never change the outcome of a sync.
+ */
+function track(step: string, fn: () => void): void {
+  try {
+    fn();
+  } catch (err) {
+    log.warn("progress tracking failed", { step, error: (err as Error).message });
+  }
+}
+
+/**
+ * Destinations that will run, in configured order: enabled, not the source, a sync-capable service and
+ * connected. The progress tracker and the run loop both use this list, so they cannot disagree.
+ */
+function runnableDestinations(
+  destinations: SyncDestinationConfig[],
+  sourceService: ServiceId,
+  connByService: Map<ServiceId, ServiceConnection>
+): SyncDestinationConfig[] {
+  const runnable: SyncDestinationConfig[] = [];
+  for (const configured of destinations) {
+    if (!configured.enabled || configured.service === sourceService) continue;
+    if (!isSyncService(configured.service)) continue;
+    if (!connByService.has(configured.service as ServiceId)) {
+      log.warn("destination enabled but not connected, skipping", { destination: configured.service });
+      continue;
+    }
+    runnable.push(configured);
+  }
+  return runnable;
+}
+
+type RunContext = {
+  runId: string;
+  userId: string;
+  sourceService: ServiceId;
+  sourceConn: ServiceConnection;
+  destinations: SyncDestinationConfig[];
+  connByService: Map<ServiceId, ServiceConnection>;
+};
+
+export type StartedSync = {
+  runId: string;
+  /** Settles when the whole run has ended. Rejects with the run's error, which is logged where it happens. */
+  completion: Promise<void>;
+};
+
+/**
+ * Validates the request, creates the run row and starts progress tracking, then returns without waiting
+ * for the source or the destinations. `completion` carries the rest of the run. Throws
+ * SyncAlreadyRunningError before anything is created when another run is active.
+ */
+export async function startSync(userId: string, trigger: "manual" | "scheduled"): Promise<StartedSync> {
   const config = await prisma.syncConfig.findUnique({ where: { userId }, include: { destinations: true } });
   if (!config?.sourceService) throw new Error("No source configured");
   // Identity-only services (Logto) can never be a sync source, even if a stale row says so.
@@ -744,49 +825,69 @@ export async function runSync(userId: string, trigger: "manual" | "scheduled") {
     { isolationLevel: "Serializable" }
   );
   log.info("run started", { runId: run.id, userId, trigger, source: sourceService });
+
+  const destinations = runnableDestinations(config.destinations, sourceService, connByService);
+  track("start", () => startProgress(userId, run.id, sourceService, destinations.map((d) => d.service as ServiceId)));
+
+  const completion = executeRun({ runId: run.id, userId, sourceService, sourceConn, destinations, connByService });
+  return { runId: run.id, completion };
+}
+
+/** Starts a run and waits for it to end. Used by the scheduled worker, which has nothing else to do meanwhile. */
+export async function runSync(userId: string, trigger: "manual" | "scheduled"): Promise<string> {
+  const { runId, completion } = await startSync(userId, trigger);
+  await completion;
+  return runId;
+}
+
+async function executeRun(ctx: RunContext): Promise<void> {
+  const { runId, userId, sourceService, sourceConn, destinations, connByService } = ctx;
   try {
-    const source = await fetchSourceEntries(sourceService, sourceConn, config.destinations);
+    track("source reading", () => setSourceState(userId, "reading"));
+    const source = await fetchSourceEntries(sourceService, sourceConn, destinations);
     const sourceEntries = source.entries;
+    track("source done", () => setSourceState(userId, "done", sourceEntries.length));
     log.info("fetched source list", {
-      runId: run.id,
+      runId,
       source: sourceService,
       entries: sourceEntries.length,
       sourceSkipped: source.sourceSkipped.length,
     });
 
-    for (const configured of config.destinations) {
-      if (!configured.enabled || configured.service === config.sourceService) continue;
-      if (!isSyncService(configured.service)) continue;
+    let anyDestinationFailed = false;
+    for (const configured of destinations) {
       const dest = effectiveDestination(configured, sourceService);
-      const destConn = connByService.get(dest.service as ServiceId);
-      if (!destConn) {
-        log.warn("destination enabled but not connected, skipping", { runId: run.id, destination: dest.service });
-        continue;
-      }
+      const destService = dest.service as ServiceId;
+      const destConn = connByService.get(destService);
+      if (!destConn) continue;
 
       const filtered = filterForDestination(sourceEntries, dest);
+      track("destination begin", () => beginDestination(userId, destService, filtered.length));
       // `configured.destructive` (not the effective flag) so that a disabled pass is still logged.
       const blocked = configured.destructive
         ? destructiveBlockReason({ sourceService, sourceCount: filtered.length, sourceIncomplete: source.incomplete === true })
         : null;
-      if (blocked) log.warn("destructive pass skipped", { runId: run.id, destination: dest.service, reason: blocked });
+      if (blocked) log.warn("destructive pass skipped", { runId, destination: dest.service, reason: blocked });
       const runDest = blocked ? { ...dest, destructive: false } : dest;
       // Source-side skips (AniLiberty releases with no usable MAL id) are counted once for each
       // destination that runs. AniLiberty only has anime, so they are only counted for anime destinations.
       const sourceSkipped = dest.importAnime ? source.sourceSkipped : [];
+      const onResult: ResultObserver = (live) => track("live counts", () => attachLiveCounts(userId, destService, live));
       let outcome: DestinationResult;
+      let failed = false;
       try {
-        if (dest.service === "MAL") outcome = await applyToMal(filtered, destConn, runDest);
-        else if (dest.service === "ANILIST") outcome = await applyToAnilist(filtered, destConn, runDest);
-        else if (dest.service === "ANILIBERTY") outcome = await applyToAniliberty(filtered, destConn, runDest);
-        else outcome = await applyToShikimori(filtered, destConn, runDest);
+        if (dest.service === "MAL") outcome = await applyToMal(filtered, destConn, runDest, onResult);
+        else if (dest.service === "ANILIST") outcome = await applyToAnilist(filtered, destConn, runDest, onResult);
+        else if (dest.service === "ANILIBERTY") outcome = await applyToAniliberty(filtered, destConn, runDest, onResult);
+        else outcome = await applyToShikimori(filtered, destConn, runDest, onResult);
         outcome = withSourceSkipped(outcome, sourceSkipped);
       } catch (err) {
         // One destination failing outright (bad token, provider outage)
         // shouldn't take the whole run down with it — record it as fully
         // skipped and keep going with the remaining destinations.
+        failed = true;
         const reason = destinationErrorReason(err);
-        log.error("destination failed", { runId: run.id, destination: dest.service, error: (err as Error).message });
+        log.error("destination failed", { runId, destination: dest.service, error: (err as Error).message });
         outcome = withSourceSkipped(
           {
             created: 0,
@@ -798,9 +899,13 @@ export async function runSync(userId: string, trigger: "manual" | "scheduled") {
           sourceSkipped
         );
       }
+      if (failed) anyDestinationFailed = true;
+      // The final outcome can differ from the live object (source skips, failure fallback), so attach it again.
+      track("destination final counts", () => attachLiveCounts(userId, destService, outcome));
+      track("destination end", () => finishDestination(userId, destService, failed ? "failed" : "done"));
 
       log.info("destination finished", {
-        runId: run.id,
+        runId,
         destination: dest.service,
         created: outcome.created,
         updated: outcome.updated,
@@ -810,7 +915,7 @@ export async function runSync(userId: string, trigger: "manual" | "scheduled") {
 
       await prisma.syncRunResult.create({
         data: {
-          syncRunId: run.id,
+          syncRunId: runId,
           destinationService: dest.service,
           created: outcome.created,
           updated: outcome.updated,
@@ -821,15 +926,17 @@ export async function runSync(userId: string, trigger: "manual" | "scheduled") {
       });
     }
 
-    await prisma.syncRun.update({ where: { id: run.id }, data: { status: "success", finishedAt: new Date() } });
-    log.info("run finished", { runId: run.id, status: "success" });
+    await prisma.syncRun.update({ where: { id: runId }, data: { status: "success", finishedAt: new Date() } });
+    track("run end", () => finishProgress(userId, anyDestinationFailed ? "partial" : "success"));
+    log.info("run finished", { runId, status: "success" });
   } catch (err) {
+    // Reported first so the dashboard shows the failure even if the database update below also fails.
+    track("run failed", () => finishProgress(userId, "failed"));
     await prisma.syncRun.update({
-      where: { id: run.id },
+      where: { id: runId },
       data: { status: "error", finishedAt: new Date(), errorMessage: (err as Error).message },
     });
-    log.error("run failed", { runId: run.id, error: (err as Error).message });
+    log.error("run failed", { runId, error: (err as Error).message });
     throw err;
   }
-  return run.id;
 }

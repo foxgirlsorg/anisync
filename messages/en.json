@@ -192,10 +192,34 @@
       "needSource": "Pick a source account in Sync settings first.",
       "openSettings": "Sync settings",
       "viewHistory": "View history",
-      "startedTitle": "Sync started",
-      "startedBody": "Results will appear in History.",
       "failedTitle": "Sync failed",
       "failedFallback": "Sync failed"
+    },
+    "syncProgress": {
+      "title": "Sync in progress",
+      "titleDone": "Sync finished",
+      "titleFailed": "Sync failed",
+      "chip": {
+        "running": "Syncing",
+        "done": "Done",
+        "failed": "Failed"
+      },
+      "elapsed": "Elapsed",
+      "waiting": "Waiting",
+      "source": {
+        "label": "Source: {service}",
+        "reading": "Reading list…",
+        "read": "{count, plural, one {# title} other {# titles}} in source"
+      },
+      "counts": {
+        "created": "{count} created",
+        "updated": "{count} updated",
+        "unchanged": "{count} unchanged",
+        "skipped": "{count} skipped"
+      },
+      "processed": "{processed} of {total, plural, one {# title} other {# titles}}",
+      "failed": "Stopped with an error",
+      "viewHistory": "View history"
     },
     "lastLoginMethod": "This is your only way to sign in. Set a password or connect another account first.",
     "aniliberty": {

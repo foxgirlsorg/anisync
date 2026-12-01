@@ -192,10 +192,34 @@
       "needSource": "Сначала выберите аккаунт-источник в настройках синхронизации.",
       "openSettings": "Настройки синхронизации",
       "viewHistory": "Открыть историю",
-      "startedTitle": "Синхронизация запущена",
-      "startedBody": "Результаты появятся в истории.",
       "failedTitle": "Синхронизация не удалась",
       "failedFallback": "Синхронизация не удалась"
+    },
+    "syncProgress": {
+      "title": "Синхронизация идёт",
+      "titleDone": "Синхронизация завершена",
+      "titleFailed": "Синхронизация не удалась",
+      "chip": {
+        "running": "Идёт",
+        "done": "Готово",
+        "failed": "Ошибка"
+      },
+      "elapsed": "Прошло",
+      "waiting": "Ожидание",
+      "source": {
+        "label": "Источник: {service}",
+        "reading": "Читаем список…",
+        "read": "{count, plural, one {# тайтл} few {# тайтла} many {# тайтлов} other {# тайтла}} в источнике"
+      },
+      "counts": {
+        "created": "{count} создано",
+        "updated": "{count} обновлено",
+        "unchanged": "{count} без изменений",
+        "skipped": "{count} пропущено"
+      },
+      "processed": "{processed} из {total, plural, one {# тайтла} few {# тайтла} many {# тайтлов} other {# тайтла}}",
+      "failed": "Остановлено из-за ошибки",
+      "viewHistory": "Открыть историю"
     },
     "lastLoginMethod": "Это ваш единственный способ входа. Сначала задайте пароль или подключите другой аккаунт.",
     "aniliberty": {
