@@ -1101,7 +1101,6 @@ export default async function LandingPage() {
               <span className="footer__credit">
                 {t("footer.madeBy")}{" "}
                 <a href="https://foxgirls.org" target="_blank" rel="noopener noreferrer">
-                  <img className="footer__credit-logo" src="/foxgirls.svg" alt="" aria-hidden="true" />
                   foxgirls.org
                 </a>
               </span>

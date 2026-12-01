@@ -25,3 +25,9 @@ body {
 a {
   color: inherit;
 }
+
+input::placeholder,
+textarea::placeholder {
+  color: #72727a !important;
+  opacity: 1 !important;
+}

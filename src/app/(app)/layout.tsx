@@ -5,6 +5,7 @@ import { GeistSans } from "geist/font/sans";
 import { GeistMono } from "geist/font/mono";
 import Nav from "@/components/Nav";
 import Footer from "@/components/Footer";
+import FooterGate from "@/components/FooterGate";
 import { getCurrentUser } from "@/lib/auth";
 import { Providers } from "../providers";
 import "../globals.css";
@@ -37,7 +38,9 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
             <Nav user={user ? { displayName: user.displayName, email: user.email, isAdmin: user.isAdmin } : null} />
             <div className={`flex flex-1 flex-col ${user ? "md:pl-60" : ""}`}>
               <main className="mx-auto w-full max-w-6xl flex-1 px-4 pt-6 pb-6">{children}</main>
-              <Footer withTabs={!!user} />
+              <FooterGate>
+                <Footer withTabs={!!user} />
+              </FooterGate>
             </div>
           </Providers>
         </NextIntlClientProvider>

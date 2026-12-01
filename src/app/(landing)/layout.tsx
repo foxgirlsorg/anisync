@@ -450,7 +450,6 @@ html body .footer__legal .credits { flex-basis: auto; }
 @media (min-width: 640px) { html body .footer__legal .credits { margin-left: auto; } }
 .footer__credit { display: inline-flex; align-items: center; gap: 6px; }
 .footer__credit a { display: inline-flex; align-items: center; gap: 6px; color: inherit; text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 3px; }
-.footer__credit-logo { height: 1rem; width: auto; }
 html body main > section.section:not(.hero, .section--hero) > .wrap, html body footer.closing > .wrap { height: auto; flex: none; }
 html body main > section.section.g2 > .wrap { display: block; }
 html body main > section.section.g2 > .wrap > .group + .grid,
