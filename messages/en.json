@@ -94,6 +94,7 @@
     "passwordPlaceholder": "Enter your password",
     "confirmPassword": "Confirm password",
     "passwordHint": "At least {min} characters",
+    "passwordTooShort": "Use at least {min} characters.",
     "showPassword": "Show password",
     "hidePassword": "Hide password",
     "passwordsMismatch": "Passwords don't match",

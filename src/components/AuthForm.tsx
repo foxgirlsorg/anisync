@@ -80,16 +80,19 @@ export default function AuthForm({
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [confirmTouched, setConfirmTouched] = useState(false);
+  const [passwordTouched, setPasswordTouched] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
   const passwordsMismatch = isRegister && confirmPassword.length > 0 && password !== confirmPassword;
+  const passwordTooShort = isRegister && passwordTouched && password.length < MIN_PASSWORD_LENGTH;
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setServerError(null);
     setConfirmTouched(true);
-    if (isRegister && password !== confirmPassword) return;
+    setPasswordTouched(true);
+    if (isRegister && (password.length < MIN_PASSWORD_LENGTH || password !== confirmPassword)) return;
 
     setLoading(true);
     try {
@@ -188,8 +191,9 @@ export default function AuthForm({
                 variant="bordered"
                 size="lg"
                 isRequired
-                minLength={MIN_PASSWORD_LENGTH}
-                description={isRegister ? t("passwordHint", { min: MIN_PASSWORD_LENGTH }) : undefined}
+                onBlur={() => setPasswordTouched(true)}
+                isInvalid={passwordTooShort}
+                errorMessage={passwordTooShort ? t("passwordTooShort", { min: MIN_PASSWORD_LENGTH }) : undefined}
                 value={password}
                 onValueChange={setPassword}
                 startContent={<Lock size={16} strokeWidth={1.75} className="text-default-400" aria-hidden="true" />}
@@ -227,7 +231,6 @@ export default function AuthForm({
                   variant="bordered"
                   size="lg"
                   isRequired
-                  minLength={MIN_PASSWORD_LENGTH}
                   value={confirmPassword}
                   onValueChange={setConfirmPassword}
                   onBlur={() => setConfirmTouched(true)}

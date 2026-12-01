@@ -94,6 +94,7 @@
     "passwordPlaceholder": "Введите пароль",
     "confirmPassword": "Повторите пароль",
     "passwordHint": "Не менее {min} символов",
+    "passwordTooShort": "Используйте не менее {min} символов.",
     "showPassword": "Показать пароль",
     "hidePassword": "Скрыть пароль",
     "passwordsMismatch": "Пароли не совпадают",
