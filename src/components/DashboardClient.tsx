@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import NextLink from "next/link";
 import { useRouter } from "next/navigation";
 import { useFormatter, useTranslations } from "next-intl";
@@ -13,7 +13,6 @@ import {
   CardFooter,
   CardHeader,
   Chip,
-  Link,
   Modal,
   ModalBody,
   ModalContent,
@@ -26,6 +25,7 @@ import { SERVICE_LABELS, ServiceId } from "@/lib/constants";
 import { ProviderIcon } from "@/components/ProviderIcon";
 import AnilibertyConnectModal from "@/components/AnilibertyConnectModal";
 import RunStats, { type RunStatsResult } from "@/components/RunStats";
+import SyncProgress, { type SyncProgressStatus } from "@/components/SyncProgress";
 import { knownOAuthErrorCode, type KnownOAuthErrorCode } from "@/lib/oauthErrors";
 
 type Props = {
@@ -68,6 +68,9 @@ export default function DashboardClient({
   const router = useRouter();
   const [disconnecting, setDisconnecting] = useState<ServiceId | null>(null);
   const [syncing, setSyncing] = useState(false);
+  // True while the server reports a run in progress; keeps the sync button disabled.
+  const [runActive, setRunActive] = useState(false);
+  const [showProgress, setShowProgress] = useState(false);
   const [pendingDisconnect, setPendingDisconnect] = useState<ServiceId | null>(null);
   const confirm = useDisclosure();
   const aniliberty = useDisclosure();
@@ -117,25 +120,41 @@ export default function DashboardClient({
     }
   }
 
+  // A run that was started before this page loaded (another tab, the scheduler, or a refresh) keeps its panel.
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/sync/progress", { cache: "no-store" })
+      .then((res) => (res.ok ? (res.json() as Promise<{ progress: { status: string } | null }>) : null))
+      .then((data) => {
+        if (cancelled || data?.progress?.status !== "running") return;
+        setRunActive(true);
+        setShowProgress(true);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  function handleProgressStatus(status: SyncProgressStatus) {
+    setRunActive(status === "running");
+    if (status === "finished" || status === "failed") router.refresh();
+  }
+
+  // The POST returns as soon as the run has started; the panel follows its progress from there.
   async function runSyncNow() {
     setSyncing(true);
     try {
       const res = await fetch("/api/sync/run", { method: "POST" });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || t("sync.failedFallback"));
-      addToast({
-        title: t("sync.startedTitle"),
-        description: (
-          <span>
-            {t("sync.startedBody")}{" "}
-            <Link as={NextLink} href="/dashboard/history" size="sm" color="primary" className="font-medium">
-              {t("sync.viewHistory")}
-            </Link>
-          </span>
-        ),
-        color: "success",
-        variant: "flat",
-      });
+      const data = (await res.json().catch(() => null)) as { error?: string; code?: string } | null;
+      if (res.status === 409 && data?.code === "SYNC_ALREADY_RUNNING") {
+        setRunActive(true);
+        setShowProgress(true);
+        return;
+      }
+      if (!res.ok) throw new Error(data?.error || t("sync.failedFallback"));
+      setRunActive(true);
+      setShowProgress(true);
     } catch (err) {
       addToast({
         title: t("sync.failedTitle"),
@@ -294,10 +313,10 @@ export default function DashboardClient({
                   className={CONNECT_BUTTON_CLASS}
                   startContent={!syncing && <RefreshCw size={16} strokeWidth={1.75} aria-hidden="true" />}
                   isLoading={syncing}
-                  isDisabled={syncing}
+                  isDisabled={syncing || runActive}
                   onPress={runSyncNow}
                 >
-                  {syncing ? t("sync.running") : t("sync.run")}
+                  {syncing || runActive ? t("sync.running") : t("sync.run")}
                 </Button>
               ) : (
                 <Button
@@ -332,6 +351,8 @@ export default function DashboardClient({
           </CardBody>
         </Card>
       </section>
+
+      {showProgress && <SyncProgress onStatusChange={handleProgressStatus} />}
 
       {latestRun && (
         <section aria-labelledby="latest-run-heading">

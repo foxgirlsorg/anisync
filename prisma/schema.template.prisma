@@ -101,6 +101,10 @@ model SyncDestinationConfig {
   importFinishDate  Boolean         @default(true)
   importRewatches   Boolean         @default(true)
   importPriority    Boolean         @default(false)
+  // Fingerprint of the source list and this destination's settings at the last successful sync (see src/lib/sync/fingerprint.ts).
+  // Null means the next run must sync this destination. Cleared whenever its settings are saved or the account is linked.
+  lastSyncFingerprint String?
+  lastSyncedAt        DateTime?
 
   @@unique([syncConfigId, service])
 }
